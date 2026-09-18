@@ -1,0 +1,96 @@
+//
+//  AppSession.swift
+//  Launch routing (item 13): auth state + profile listener → which root screen to show.
+//
+
+import Foundation
+import Observation
+
+@Observable
+final class AppSession {
+    enum Route: Equatable {
+        case launching      // waiting for auth or the first profile snapshot
+        case signedOut
+        case onboarding     // no profile yet, or onboarding not completed
+        case main
+        case profileError
+    }
+
+    private(set) var route: Route = .launching
+    private(set) var uid: String?
+    private(set) var profile: UserProfile?
+    /// Bumped whenever saved memories change (keep, edit, favorite, delete) so lists can reload.
+    private(set) var archiveVersion = 0
+
+    func archiveChanged() { archiveVersion += 1 }
+
+    private let deps: AppDependencies
+    private var profileTask: Task<Void, Never>?
+    private var started = false
+
+    init(deps: AppDependencies) {
+        self.deps = deps
+    }
+
+    /// Runs for the app's lifetime (ContentView .task).
+    func run() async {
+        guard !started else { return }
+        started = true
+        for await uid in deps.auth.userIdStream() {
+            if uid == self.uid, route != .launching { continue }
+            self.uid = uid
+            profileTask?.cancel()
+            profile = nil
+            if let uid {
+                route = .launching
+                listenToProfile(uid: uid)
+            } else {
+                route = .signedOut
+            }
+        }
+    }
+
+    func retryProfile() {
+        guard let uid else { return }
+        profileTask?.cancel()
+        route = .launching
+        listenToProfile(uid: uid)
+    }
+
+    /// Item 52: sign out and clear local state.
+    func signOut() {
+        profileTask?.cancel()
+        deps.photos.clearCache()
+        profile = nil
+        archiveVersion = 0
+        try? deps.auth.signOut()
+    }
+
+    /// The streak as of today: a streak whose last day is before yesterday has ended.
+    var effectiveStreak: Int {
+        guard let p = profile, let last = p.lastReflectionDate else { return 0 }
+        let tz = TimeZone(identifier: p.timezone) ?? .current
+        return last >= CalendarDate.today(in: tz).adding(days: -1) ? p.currentStreak : 0
+    }
+
+    var reflectedToday: Bool {
+        guard let p = profile, let last = p.lastReflectionDate else { return false }
+        return last == CalendarDate.today(in: TimeZone(identifier: p.timezone) ?? .current)
+    }
+
+    private func listenToProfile(uid: String) {
+        let stream = deps.profiles.profileStream(uid: uid)
+        profileTask = Task { [weak self] in
+            do {
+                for try await profile in stream {
+                    guard let self, !Task.isCancelled else { return }
+                    self.profile = profile
+                    self.route = profile?.onboardingState == .completed ? .main : .onboarding
+                }
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.route = .profileError
+            }
+        }
+    }
+}
