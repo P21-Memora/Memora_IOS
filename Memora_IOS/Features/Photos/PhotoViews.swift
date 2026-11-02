@@ -204,12 +204,13 @@ struct PhotoPickButtons: View {
     let onImage: (UIImage) -> Void
     @State private var selection: [PhotosPickerItem] = []
     @State private var showCamera = false
+    @State private var showLibrary = false
 
     var body: some View {
         Menu {
-            PhotosPicker(selection: $selection, maxSelectionCount: max(1, remaining), matching: .images) {
-                Label("Photo Library", systemImage: "photo.on.rectangle")
-            }
+            // A PhotosPicker placed inside a Menu is torn down when the menu closes, so it never
+            // appears. Use a plain button and present the picker from outside the menu instead.
+            Button { showLibrary = true } label: { Label("Photo Library", systemImage: "photo.on.rectangle") }
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button { showCamera = true } label: { Label("Take Photo", systemImage: "camera") }
             }
@@ -218,6 +219,8 @@ struct PhotoPickButtons: View {
         }
         .disabled(remaining == 0)
         .accessibilityLabel("Add photo")
+        .photosPicker(isPresented: $showLibrary, selection: $selection,
+                      maxSelectionCount: max(1, remaining), matching: .images)
         .onChange(of: selection) { _, items in
             guard !items.isEmpty else { return }
             selection = []
