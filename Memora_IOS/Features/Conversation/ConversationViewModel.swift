@@ -51,7 +51,11 @@ final class ConversationViewModel {
     }
     private var localOrder = 0
 
-    init(uid: String, conversationId: String, repo: any ConversationRepository) {
+    /// Set when the chat was started from the Calendar for a past day: the memory is dated that day.
+    let experienceDate: CalendarDate?
+
+    init(uid: String, conversationId: String, repo: any ConversationRepository, experienceDate: CalendarDate? = nil) {
+        self.experienceDate = experienceDate
         self.uid = uid
         self.conversationId = conversationId
         self.repo = repo
@@ -181,7 +185,7 @@ final class ConversationViewModel {
         let requestId = pendingDraftRequestId ?? newRequestId()
         pendingDraftRequestId = requestId
         do {
-            let res = try await repo.generateDraft(GenerateMemoryDraftRequest(requestId: requestId, conversationId: conversationId))
+            let res = try await repo.generateDraft(GenerateMemoryDraftRequest(requestId: requestId, conversationId: conversationId, experienceDate: experienceDate))
             pendingDraftRequestId = nil
             preview = SheetTarget(id: res.draftId)
         } catch let error as MemoraError where error.code == .notEnoughContent {

@@ -11,13 +11,21 @@ struct ConversationView: View {
     @State private var model: ConversationViewModel
     @FocusState private var composerFocused: Bool
 
-    init(uid: String, conversationId: String, repo: any ConversationRepository) {
-        _model = State(initialValue: ConversationViewModel(uid: uid, conversationId: conversationId, repo: repo))
+    init(uid: String, conversationId: String, repo: any ConversationRepository, experienceDate: CalendarDate? = nil) {
+        _model = State(initialValue: ConversationViewModel(uid: uid, conversationId: conversationId, repo: repo, experienceDate: experienceDate))
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if let date = model.experienceDate {
+                    Label("Writing about \(date.dateForDisplay().formatted(.dateTime.weekday(.wide).month(.wide).day()))", systemImage: "calendar")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(Color(.secondarySystemBackground))
+                }
                 content
                 if let banner = model.bannerError {
                     ErrorBanner(text: banner) { model.bannerError = nil }

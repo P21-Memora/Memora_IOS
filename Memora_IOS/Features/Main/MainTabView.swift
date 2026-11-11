@@ -1,6 +1,6 @@
 //
 //  MainTabView.swift
-//  Tabs: Today, Memories, Insights, You. Placeholders are replaced by sections B/D/F/G.
+//  Tabs: Today, Calendar (calendar + list of kept memories), Insights, You.
 //
 
 import SwiftUI
@@ -11,8 +11,8 @@ struct MainTabView: View {
             Tab("Today", systemImage: "sun.max") {
                 NavigationStack { TodayView() }
             }
-            Tab("Memories", systemImage: "book.closed") {
-                NavigationStack { MemoriesView() }
+            Tab("Calendar", systemImage: "calendar") {
+                NavigationStack { MemoriesHomeView() }
             }
             Tab("Insights", systemImage: "chart.bar") {
                 NavigationStack { InsightsView() }

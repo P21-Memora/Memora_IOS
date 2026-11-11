@@ -124,9 +124,6 @@ struct MemoriesView: View {
             .onChange(of: session.archiveVersion) { Task { await reload() } }
             .onChange(of: model.favoritesOnly) { Task { await reload() } }
             .onChange(of: model.datePreset) { Task { await reload() } }
-            .navigationDestination(for: SheetTarget.self) { target in
-                MemoryDetailView(memoryId: target.id)
-            }
     }
 
     private func reload() async {
