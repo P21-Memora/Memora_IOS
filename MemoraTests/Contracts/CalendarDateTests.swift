@@ -1,12 +1,17 @@
 //
 //  CalendarDateTests.swift
-//  Runs the SAME vectors as functions/src/contracts/dates.test.ts
-//  (functions/src/contracts/fixtures/date-cases.json). Wired into a test target in item 9.
+//  Runs the SAME vectors as Memora_backend/functions/src/contracts/dates.test.ts.
+//  Fixtures/date-cases.json is a COPY of Memora_backend/functions/src/contracts/fixtures/date-cases.json,
+//  bundled into the test target so the tests run on a device as well as the simulator.
+//  When the backend fixture changes, copy it here too.
 //
 
 import Foundation
 import Testing
 @testable import Memora_IOS
+
+/// Anchor class for finding the test bundle.
+private final class BundleToken {}
 
 private struct Cases: Decodable {
     struct LocalDate: Decodable { let instant: String; let timeZone: String; let expected: String }
@@ -21,11 +26,10 @@ private struct Cases: Decodable {
     let addDays: [AddDays]
 
     static let shared: Cases = {
-        // MemoraTests/Contracts/ → repo root → functions/...
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("functions/src/contracts/fixtures/date-cases.json")
+        // Loaded from the test bundle (MemoraTests is a synchronized folder, so the JSON is copied in automatically).
+        guard let url = Bundle(for: BundleToken.self).url(forResource: "date-cases", withExtension: "json") else {
+            fatalError("date-cases.json is missing from the MemoraTests bundle")
+        }
         return try! JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
     }()
 }

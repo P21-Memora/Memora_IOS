@@ -1,6 +1,6 @@
 //
 //  Canonical.swift
-//  Mirror of canonicalize() in functions/src/contracts/revisions.ts
+//  Mirror of canonicalize() in Memora_backend/functions/src/contracts/revisions.ts
 //  Emotions and Life Areas are always de-duplicated and kept in enum declaration order.
 //
 

@@ -1,7 +1,7 @@
 //
 //  Callables.swift
-//  Memora — Cloud Function request/response types. MIRROR of functions/src/contracts/callables.ts
-//  Spec: docs/contracts/03-callables.md · Check: node scripts/check-contracts.mjs
+//  Memora — Cloud Function request/response types. MIRROR of Memora_backend/functions/src/contracts/callables.ts
+//  Spec: docs/contracts/03-callables.md
 //
 //  Requests: optional fields left nil are omitted from the payload (= "unchanged").
 //  A double optional (`String??`) means: nil = omit, .some(nil) = set to null.

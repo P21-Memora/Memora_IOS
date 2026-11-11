@@ -1,10 +1,10 @@
 //
 //  Model.swift
-//  Memora — Firestore document models. MIRROR of functions/src/contracts/model.ts
-//  Spec: docs/contracts/01-data-model.md · Check: node scripts/check-contracts.mjs
+//  Memora — Firestore document models. MIRROR of Memora_backend/functions/src/contracts/model.ts
+//  Spec: docs/contracts/01-data-model.md
 //
 //  Read-only on the client: all writes go through Cloud Functions.
-//  Property names must match the TS *_FIELDS lists exactly (the check enforces it).
+//  Property names must match the TS *_FIELDS lists exactly (compare by hand when changing).
 //  Firestore Timestamps decode as `Date`. Document IDs are attached by repositories
 //  (item 9 adds `@DocumentID` once the Firebase SDK is in the project).
 //

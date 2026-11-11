@@ -1,6 +1,6 @@
 //
 //  CalendarDate.swift
-//  Memora — shared contract MIRROR of functions/src/contracts/dates.ts
+//  Memora — shared contract MIRROR of Memora_backend/functions/src/contracts/dates.ts
 //  Spec: docs/contracts/06-dates.md
 //
 //  An experience date is a calendar date ("YYYY-MM-DD") with no time or timezone.

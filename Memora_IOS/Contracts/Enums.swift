@@ -2,8 +2,8 @@
 //  Enums.swift
 //  Memora — shared contract MIRROR.
 //
-//  Source of truth: functions/src/contracts/enums.ts
-//  Raw values must match exactly. Run `node scripts/check-contracts.mjs` after editing.
+//  Source of truth: Memora_backend/functions/src/contracts/enums.ts
+//  Raw values must match exactly.
 //  Display labels live in Enums+Display.swift.
 //
 

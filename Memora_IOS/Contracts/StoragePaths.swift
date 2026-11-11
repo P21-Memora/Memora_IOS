@@ -1,12 +1,12 @@
 //
 //  StoragePaths.swift
-//  Memora — Cloud Storage convention. MIRROR of functions/src/contracts/storage.ts
+//  Memora — Cloud Storage convention. MIRROR of Memora_backend/functions/src/contracts/storage.ts
 //  Spec: docs/contracts/07-storage.md
 //
 
 import Foundation
 
-/// Values must match STORAGE_LIMITS (checked by scripts/check-contracts.mjs). Write plain literals.
+/// Values must match STORAGE_LIMITS. Write plain literals.
 nonisolated enum StorageLimits {
     static let maxPhotosPerMessage = 4
     static let maxPhotosPerMemory = 6
