@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import PhotosUI
 
 enum AppearancePreference: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -36,6 +37,10 @@ struct YouView: View {
     @State private var confirmDelete = false
     @State private var isDeleting = false
     @State private var errorMessage: String?
+    @State private var showAvatarLibrary = false
+    @State private var pendingAvatar: PendingAvatar?
+    @State private var avatarItem: PhotosPickerItem?
+    @State private var isUpdatingAvatar = false
 
     private var profile: UserProfile? { session.profile }
 
@@ -43,10 +48,15 @@ struct YouView: View {
         List {
             Section {
                 HStack(spacing: 14) {
-                    Image(systemName: "person.crop.circle.fill")
-                        .font(.system(size: 48))
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
+                    AvatarView(photoId: profile?.avatarPhotoId, size: 72)
+                        .overlay {
+                            if isUpdatingAvatar {
+                                ProgressView()
+                                    .tint(.white)
+                                    .frame(width: 72, height: 72)
+                                    .background(.black.opacity(0.35), in: Circle())
+                            }
+                        }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(profile?.displayName ?? "Your name").font(.title3.bold())
                         Text(deps.auth.currentUserEmail ?? "").font(.subheadline).foregroundStyle(.secondary)
@@ -54,6 +64,8 @@ struct YouView: View {
                 }
                 .padding(.vertical, 4)
                 Button("Edit Name") { editingName = true }
+                Button("Change Profile Picture") { showAvatarLibrary = true }
+                    .disabled(isUpdatingAvatar)
                 if let p = profile, p.longestStreak > 0 {
                     LabeledContent("Reflection streak", value: "\(session.effectiveStreak) days")
                     LabeledContent("Longest streak", value: "\(p.longestStreak) days")
@@ -124,6 +136,30 @@ struct YouView: View {
             }
         }
         .sheet(isPresented: $changingPassword) { ChangePasswordSheet() }
+        .photosPicker(isPresented: $showAvatarLibrary, selection: $avatarItem, matching: .images)
+        .onChange(of: avatarItem) { _, item in
+            guard let item else { return }
+            avatarItem = nil
+            Task {
+                // Downscale big photos first (also fixes orientation) so the editor stays responsive.
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let original = UIImage(data: data),
+                   let jpeg = ImageProcessing.jpeg(original, maxPixels: StorageLimits.photoMaxPixels),
+                   let image = UIImage(data: jpeg) {
+                    pendingAvatar = PendingAvatar(image: image)
+                } else {
+                    errorMessage = "Couldn't read that photo. Try another one."
+                }
+            }
+        }
+        .fullScreenCover(item: $pendingAvatar) { pending in
+            AvatarCropView(image: pending.image) {
+                pendingAvatar = nil
+            } onChoose: { cropped in
+                pendingAvatar = nil
+                Task { await setAvatar(cropped) }
+            }
+        }
         .confirmationDialog("Sign out of Memora?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign Out", role: .destructive) { session.signOut() }
         }
@@ -143,6 +179,20 @@ struct YouView: View {
         } catch {
             errorMessage = errorText(error, fallback: "Couldn't save your change.")
             return false
+        }
+    }
+
+    /// Uploads the new picture, then points the profile at it. The backend deletes the old one.
+    private func setAvatar(_ image: UIImage) async {
+        guard let uid = session.uid else { return }
+        isUpdatingAvatar = true
+        errorMessage = nil
+        defer { isUpdatingAvatar = false }
+        do {
+            let photoId = try await deps.photos.uploadAvatar(image, uid: uid)
+            try await deps.profiles.updateProfile(UpdateProfileRequest(avatarPhotoId: .some(photoId)))
+        } catch {
+            errorMessage = errorText(error, fallback: "Couldn't update your profile picture.")
         }
     }
 

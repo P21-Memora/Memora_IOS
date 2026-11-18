@@ -28,4 +28,6 @@ nonisolated enum StoragePaths {
     static func photo(_ uid: String, _ photoId: String) -> String { "users/\(uid)/photos/\(photoId).jpg" }
     static func thumb(_ uid: String, _ photoId: String) -> String { "users/\(uid)/thumbs/\(photoId).jpg" }
     static func avatar(_ uid: String, _ photoId: String) -> String { "users/\(uid)/avatar/\(photoId).jpg" }
+    /// Shared default profile picture, used when the profile's avatarPhotoId is nil.
+    static func defaultAvatar() -> String { "defaults/avatar.jpg" }
 }
