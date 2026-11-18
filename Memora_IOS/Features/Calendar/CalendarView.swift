@@ -1,38 +1,17 @@
 //
 //  CalendarView.swift
 //  Calendar tab: month grid of kept memories, month stats, and the selected day's memories.
-//  The header's calendar button switches to the list view (MemoriesView) and back.
 //
 
 import SwiftUI
 
-/// Root of the Calendar tab: Calendar or List, remembered per device.
+/// Root of the Calendar tab.
 struct MemoriesHomeView: View {
-    private enum Mode: String { case calendar, list }
-    @AppStorage("memoriesHome.mode") private var mode = Mode.calendar.rawValue
-
-    private var isCalendar: Bool { mode == Mode.calendar.rawValue }
-
     var body: some View {
-        Group {
-            if isCalendar { CalendarView() } else { MemoriesView() }
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    mode = isCalendar ? Mode.list.rawValue : Mode.calendar.rawValue
-                } label: {
-                    Image(systemName: "calendar")
-                        .symbolVariant(isCalendar ? .fill : .none)
-                }
-                .accessibilityLabel("Calendar view")
-                .accessibilityValue(isCalendar ? "On" : "Off")
-                .accessibilityHint(isCalendar ? "Shows all memories as a list" : "Shows memories on a calendar")
+        CalendarView()
+            .navigationDestination(for: SheetTarget.self) { target in
+                MemoryDetailView(memoryId: target.id)
             }
-        }
-        .navigationDestination(for: SheetTarget.self) { target in
-            MemoryDetailView(memoryId: target.id)
-        }
     }
 }
 
@@ -214,9 +193,7 @@ struct CalendarView: View {
             VStack(spacing: 10) {
                 ForEach(model.selectedMemories) { item in
                     NavigationLink(value: SheetTarget(id: item.id)) {
-                        MemoryRow(memory: item.value)
-                            .padding(14)
-                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+                        MemoryCard(item: item)
                     }
                     .buttonStyle(.plain)
                 }

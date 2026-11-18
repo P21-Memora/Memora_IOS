@@ -360,35 +360,51 @@ struct EmotionalLandscapeView: View {
 
 /// Item 45.
 struct LifeAreaDetailView: View {
+    @Environment(AppSession.self) private var session
     let model: InsightsViewModel
     let area: LifeArea
 
     var body: some View {
         let list = model.memories(in: area)
-        List {
-            Section {
-                if let s = model.narrative?.summary(for: area) {
-                    Text(s.text)
-                } else if model.isGenerating {
-                    ProgressView("Writing summary…")
-                } else {
-                    Text("No summary yet for this area.").foregroundStyle(.secondary)
+        let count = model.counts?.count(area) ?? 0
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("\(count) kept \(count == 1 ? "memory" : "memories") · \(model.monthTitle)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                Group {
+                    if let s = model.narrative?.summary(for: area) {
+                        Text(s.text)
+                    } else if model.isGenerating {
+                        ProgressView("Writing summary…")
+                    } else {
+                        Text("No summary yet for this area.").foregroundStyle(.secondary)
+                    }
                 }
-            } header: {
-                Text("\(model.counts?.count(area) ?? 0) kept \((model.counts?.count(area) ?? 0) == 1 ? "memory" : "memories") · \(model.monthTitle)")
-            }
-            Section("Memories") {
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+
+                Text("Memories")
+                    .font(.headline)
+                    .padding(.top, 8)
+                    .accessibilityAddTraits(.isHeader)
                 if list.isEmpty {
                     Text("Loading memories…").foregroundStyle(.secondary)
                 }
                 ForEach(list) { item in
                     NavigationLink(value: InsightsRoute.memory(item.id)) {
-                        MemoryRow(memory: item.value)
+                        MemoryCard(item: item)
                     }
+                    .buttonStyle(.plain)
                 }
             }
+            .padding(16)
         }
         .navigationTitle(area.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        // A card's Favorite/Delete bumps archiveVersion; reload so the list stays current.
+        .onChange(of: session.archiveVersion) { Task { await model.refreshMemories() } }
     }
 }

@@ -142,6 +142,9 @@ final class InsightsViewModel {
         await refresh()
     }
 
+    /// Reload this month's memories (after a favorite or delete elsewhere).
+    func refreshMemories() async { await loadMemories(for: month) }
+
     private func loadMemories(for m: MonthKey) async {
         guard let deps, let uid else { return }
         do {

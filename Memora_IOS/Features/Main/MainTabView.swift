@@ -1,6 +1,6 @@
 //
 //  MainTabView.swift
-//  Tabs: Today, Calendar (calendar + list of kept memories), Insights, You.
+//  Tabs: Memories (list + start/continue conversation), Calendar, Insights, You.
 //
 
 import SwiftUI
@@ -8,8 +8,8 @@ import SwiftUI
 struct MainTabView: View {
     var body: some View {
         TabView {
-            Tab("Today", systemImage: "sun.max") {
-                NavigationStack { TodayView() }
+            Tab("Memories", systemImage: "book.closed") {
+                NavigationStack { MemoriesTabView() }
             }
             Tab("Calendar", systemImage: "calendar") {
                 NavigationStack { MemoriesHomeView() }
