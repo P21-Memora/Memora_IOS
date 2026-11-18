@@ -23,6 +23,12 @@ struct MemoriesTabView: View {
             }
             .onChange(of: session.archiveVersion) { Task { await reload() } }
             .onChange(of: model.favoritesOnly) { Task { await reload() } }
+            // Searching covers every memory: load the remaining pages in the background.
+            .task(id: "\(model.isSearching)-\(model.hasMore)") {
+                if model.isSearching, model.hasMore, let uid = session.uid {
+                    await model.loadAll(uid: uid, repo: deps.memories)
+                }
+            }
             .safeAreaInset(edge: .bottom) { ConversationLauncherBar(launcher: launcher) }
             .navigationDestination(for: SheetTarget.self) { target in
                 MemoryDetailView(memoryId: target.id)
@@ -59,6 +65,9 @@ struct MemoriesTabView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12, pinnedViews: []) {
                     filterChips
+                    if model.isSearching {
+                        searchHint
+                    }
                     if model.items.isEmpty {
                         emptyState
                     } else if model.visibleItems.isEmpty {
@@ -88,7 +97,7 @@ struct MemoriesTabView: View {
                                 if model.isLoadingMore {
                                     ProgressView()
                                 } else {
-                                    Button(model.searchText.isEmpty ? "Load more" : "Search older memories") {
+                                    Button("Load more") {
                                         Task { if let uid = session.uid { await model.loadMore(uid: uid, repo: deps.memories) } }
                                     }
                                 }
@@ -124,6 +133,25 @@ struct MemoriesTabView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var searchHint: some View {
+        let searchingAll = model.hasMore || model.isLoadingMore
+        HStack(spacing: 6) {
+            if searchingAll {
+                ProgressView().controlSize(.small)
+                Text("Searching all memories…")
+            } else if let date = model.dateQuery {
+                Image(systemName: "calendar")
+                Text("Dated \(date.description()), plus text matches")
+            } else {
+                Text("\(model.visibleItems.count) \(model.visibleItems.count == 1 ? "match" : "matches")")
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
     }
 
     private var emptyState: some View {

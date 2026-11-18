@@ -61,11 +61,21 @@ final class MemoriesViewModel {
     }
 
     /// Item 29: title and body search over what's loaded.
+    var trimmedSearch: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var isSearching: Bool { !trimmedSearch.isEmpty }
+
+    /// Set when the search reads as a date ("november 1", "11/1", "2025"); matched against experienceDate.
+    var dateQuery: DateQuery? { DateQuery.parse(trimmedSearch) }
+
+    /// Title/body text matches, plus date matches when the search is a date.
     var visibleItems: [Identified<Memory>] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let q = trimmedSearch
         guard !q.isEmpty else { return items }
+        let date = dateQuery
         return items.filter {
-            $0.value.title.localizedCaseInsensitiveContains(q) || $0.value.body.localizedCaseInsensitiveContains(q)
+            $0.value.title.localizedCaseInsensitiveContains(q)
+                || $0.value.body.localizedCaseInsensitiveContains(q)
+                || (date?.matches($0.value.experienceDate) ?? false)
         }
     }
 
@@ -90,13 +100,23 @@ final class MemoriesViewModel {
         }
     }
 
-    func loadMore(uid: String, repo: any MemoryRepository) async {
+    /// Loads every remaining page, so a search covers the whole archive (searches run on device).
+    func loadAll(uid: String, repo: any MemoryRepository) async {
+        while hasMore, !Task.isCancelled {
+            let before = items.count
+            await loadMore(uid: uid, repo: repo, limit: 100)
+            if items.count == before && hasMore { break } // error or no progress
+        }
+    }
+
+    /// `limit` defaults to `pageSize` (set inside: a default argument can't read main-actor state).
+    func loadMore(uid: String, repo: any MemoryRepository, limit: Int? = nil) async {
         guard let cursor = next, !isLoadingMore, !isLoading else { return }
         let token = loadToken
         isLoadingMore = true
         defer { isLoadingMore = false }
         do {
-            let page = try await repo.savedMemories(uid: uid, filter: filter, limit: Self.pageSize, after: cursor)
+            let page = try await repo.savedMemories(uid: uid, filter: filter, limit: limit ?? Self.pageSize, after: cursor)
             guard token == loadToken else { return }
             let known = Set(items.map(\.id))
             items += page.items.filter { !known.contains($0.id) }
