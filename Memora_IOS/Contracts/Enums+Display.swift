@@ -23,19 +23,6 @@ nonisolated extension Emotion {
     }
 }
 
-nonisolated extension LifeArea {
-    var displayName: String {
-        switch self {
-        case .schoolCareer: "School and Career"
-        case .relationships: "Relationships"
-        case .family: "Family"
-        case .personalGrowth: "Personal Growth"
-        case .healthWellbeing: "Health and Wellbeing"
-        case .experiences: "Experiences"
-        }
-    }
-}
-
 nonisolated extension Goal {
     var displayName: String {
         switch self {

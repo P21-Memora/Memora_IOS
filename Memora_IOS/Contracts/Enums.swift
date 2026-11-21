@@ -16,10 +16,6 @@ nonisolated enum Emotion: String, Codable, CaseIterable, Sendable {
     case anxious, stressed, sad, frustrated, uncertain
 }
 
-nonisolated enum LifeArea: String, Codable, CaseIterable, Sendable {
-    case schoolCareer, relationships, family, personalGrowth, healthWellbeing, experiences
-}
-
 // MARK: - Records
 
 nonisolated enum MemoryStatus: String, Codable, CaseIterable, Sendable {

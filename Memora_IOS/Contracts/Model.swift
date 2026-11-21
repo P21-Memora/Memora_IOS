@@ -105,7 +105,7 @@ nonisolated struct MemoryAISuggestion: Codable, Hashable, Sendable {
     let title: String
     let body: String
     let emotions: [Emotion]
-    let lifeAreas: [LifeArea]
+    let tags: [String]
 }
 
 nonisolated struct GenerationInfo: Codable, Hashable, Sendable {
@@ -124,7 +124,8 @@ nonisolated struct Memory: Codable, Hashable, Sendable {
     let experienceDate: CalendarDate
     let experienceMonth: MonthKey
     let emotions: [Emotion]
-    let lifeAreas: [LifeArea]
+    /// Stored form (Tag.swift), user order, ≤ MemoryTag.maxPerMemory.
+    let tags: [String]
     let photoIds: [String]
     let isFavorite: Bool
     let revision: Int
@@ -145,11 +146,11 @@ nonisolated struct InsightsCounts: Codable, Hashable, Sendable {
     let savedMemoryCount: Int
     /// Keyed by Emotion raw value.
     let emotions: [String: Int]
-    /// Keyed by LifeArea raw value.
-    let lifeAreas: [String: Int]
+    /// Tag → number of this month's kept memories with it; only used tags.
+    let tags: [String: Int]
 
     func count(_ e: Emotion) -> Int { emotions[e.rawValue] ?? 0 }
-    func count(_ a: LifeArea) -> Int { lifeAreas[a.rawValue] ?? 0 }
+    func count(tag: String) -> Int { tags[tag] ?? 0 }
 }
 
 nonisolated struct InsightsNarrative: Codable, Hashable, Sendable {
@@ -157,10 +158,6 @@ nonisolated struct InsightsNarrative: Codable, Hashable, Sendable {
     let summaryBody: String
     let emotionalSummary: EvidencedText
     let comparison: EvidencedText?
-    /// Keyed by LifeArea raw value; only areas with ≥ 1 memory.
-    let areaSummaries: [String: EvidencedText]
-
-    func summary(for area: LifeArea) -> EvidencedText? { areaSummaries[area.rawValue] }
 }
 
 nonisolated struct MonthlyInsights: Codable, Hashable, Sendable {

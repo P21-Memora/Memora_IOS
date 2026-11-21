@@ -23,6 +23,21 @@ struct MemoryArchiveFilter: Equatable {
     var through: CalendarDate? = nil
 }
 
+/// A tag and how many memories have it.
+nonisolated struct TagCount: Hashable, Sendable, Identifiable {
+    let tag: String
+    let count: Int
+    var id: String { tag }
+
+    /// Counts each memory once per tag; most used first, ties alphabetical (= backend tagUsage).
+    static func usage(_ tagLists: [[String]]) -> [TagCount] {
+        var counts: [String: Int] = [:]
+        for list in tagLists { for t in Set(list) { counts[t, default: 0] += 1 } }
+        return counts.map { TagCount(tag: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.tag < $1.tag }
+    }
+}
+
 protocol MemoryRepository {
     /// One memory (draft or saved); nil when it does not exist.
     func memoryStream(uid: String, memoryId: String) -> AsyncThrowingStream<Memory?, Error>
@@ -30,8 +45,10 @@ protocol MemoryRepository {
     func savedMemories(uid: String, filter: MemoryArchiveFilter, limit: Int, after: MemoryPageCursor?) async throws -> MemoryPage
     /// Most recently kept memories (Today).
     func recentSavedStream(uid: String, limit: Int) -> AsyncThrowingStream<[Identified<Memory>], Error>
-    /// Saved memories of a month, optionally of one Life Area (Insights).
-    func savedMemories(uid: String, month: MonthKey, lifeArea: LifeArea?) async throws -> [Identified<Memory>]
+    /// Saved memories of a month (Calendar, Insights).
+    func savedMemories(uid: String, month: MonthKey) async throws -> [Identified<Memory>]
+    /// Every tag on the user's kept memories with its count, most used first (tag suggestions).
+    func tagUsage(uid: String) async throws -> [TagCount]
 
     func generateDraft(_ request: GenerateMemoryDraftRequest) async throws -> GenerateMemoryDraftResponse
     func save(_ request: SaveMemoryRequest) async throws -> SaveMemoryResponse
@@ -78,11 +95,15 @@ final class FirebaseMemoryRepository: MemoryRepository {
         FirestoreStreams.query(saved(uid).order(by: "savedAt", descending: true).limit(to: limit), as: Memory.self)
     }
 
-    func savedMemories(uid: String, month: MonthKey, lifeArea: LifeArea?) async throws -> [Identified<Memory>] {
-        var query = saved(uid).whereField("experienceMonth", isEqualTo: month.description)
-        if let lifeArea { query = query.whereField("lifeAreas", arrayContains: lifeArea.rawValue) }
+    func savedMemories(uid: String, month: MonthKey) async throws -> [Identified<Memory>] {
+        let query = saved(uid).whereField("experienceMonth", isEqualTo: month.description)
         let snapshot = try await query.order(by: "experienceDate", descending: true).getDocuments()
         return FirestoreStreams.decode(snapshot.documents, as: Memory.self)
+    }
+
+    func tagUsage(uid: String) async throws -> [TagCount] {
+        let snapshot = try await saved(uid).getDocuments()
+        return TagCount.usage(snapshot.documents.map { ($0.data()["tags"] as? [String]) ?? [] })
     }
 
     func generateDraft(_ request: GenerateMemoryDraftRequest) async throws -> GenerateMemoryDraftResponse {

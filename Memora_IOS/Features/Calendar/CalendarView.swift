@@ -58,7 +58,7 @@ struct CalendarView: View {
         .refreshable { await load() }
         .task(id: "\(session.uid ?? "")-\(model.month)-\(session.archiveVersion)") { await load() }
         .sheet(isPresented: $showFilter) {
-            CalendarFilterSheet(filter: $model.filter)
+            CalendarFilterSheet(filter: $model.filter, tags: model.monthTags)
                 .presentationDetents([.medium, .large])
         }
         .fullScreenCover(item: $model.openChat) { target in
@@ -307,6 +307,8 @@ private struct StatItem: View {
 struct CalendarFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var filter: CalendarFilter
+    /// Tags to offer (this month's).
+    let tags: [String]
 
     var body: some View {
         NavigationStack {
@@ -316,10 +318,11 @@ struct CalendarFilterSheet: View {
                     Text("Any").tag(Emotion?.none)
                     ForEach(Emotion.allCases, id: \.self) { Text($0.displayName).tag(Emotion?.some($0)) }
                 }
-                Picker("Life Area", selection: $filter.lifeArea) {
-                    Text("Any").tag(LifeArea?.none)
-                    ForEach(LifeArea.allCases, id: \.self) { Text($0.displayName).tag(LifeArea?.some($0)) }
+                Picker("Tag", selection: $filter.tag) {
+                    Text("Any").tag(String?.none)
+                    ForEach(tags, id: \.self) { Text(MemoryTag.display($0)).tag(String?.some($0)) }
                 }
+                .disabled(tags.isEmpty)
                 if filter.isActive {
                     Button("Clear Filters", role: .destructive) { filter = CalendarFilter() }
                 }

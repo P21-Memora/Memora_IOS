@@ -15,7 +15,7 @@ struct MemoriesTabView: View {
     var body: some View {
         content
             .navigationTitle("Memories")
-            .searchable(text: $model.searchText, prompt: "Search your memories…")
+            .searchable(text: $model.searchText, prompt: "Search words, dates or #tags")
             .refreshable { await reload() }
             .task { if !model.hasLoaded { await reload() } }
             .task(id: session.uid) {
@@ -142,6 +142,9 @@ struct MemoriesTabView: View {
             if searchingAll {
                 ProgressView().controlSize(.small)
                 Text("Searching all memories…")
+            } else if let tag = model.tagQuery {
+                Image(systemName: "number")
+                Text(tag.isEmpty ? "Type a tag" : "\(model.visibleItems.count) tagged #\(tag)…")
             } else if let date = model.dateQuery {
                 Image(systemName: "calendar")
                 Text("Dated \(date.description()), plus text matches")

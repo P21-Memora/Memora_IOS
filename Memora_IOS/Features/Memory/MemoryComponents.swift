@@ -34,8 +34,8 @@ struct MemoryContentView: View {
             if !memory.emotions.isEmpty {
                 LabelGroup(title: "Emotions", labels: memory.emotions.map(\.displayName), systemImage: "heart")
             }
-            if !memory.lifeAreas.isEmpty {
-                LabelGroup(title: "Life Areas", labels: memory.lifeAreas.map(\.displayName), systemImage: "square.grid.2x2")
+            if !memory.tags.isEmpty {
+                LabelGroup(title: "Tags", labels: memory.tags.map(MemoryTag.display), systemImage: "number")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

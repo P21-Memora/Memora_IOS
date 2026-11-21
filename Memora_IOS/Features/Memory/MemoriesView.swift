@@ -67,15 +67,28 @@ final class MemoriesViewModel {
     /// Set when the search reads as a date ("november 1", "11/1", "2025"); matched against experienceDate.
     var dateQuery: DateQuery? { DateQuery.parse(trimmedSearch) }
 
-    /// Title/body text matches, plus date matches when the search is a date.
+    /// Set when the search starts with "#": only tags are searched ("#trav" finds #travel).
+    var tagQuery: String? {
+        guard trimmedSearch.hasPrefix("#") else { return nil }
+        return MemoryTag.normalize(trimmedSearch) ?? ""
+    }
+
+    /// "#tag" → tag prefix matches only. Otherwise title/body/tag text matches, plus date matches
+    /// when the search is a date.
     var visibleItems: [Identified<Memory>] {
         let q = trimmedSearch
         guard !q.isEmpty else { return items }
+        if let tag = tagQuery {
+            return items.filter { item in item.value.tags.contains { $0.hasPrefix(tag) } }
+        }
         let date = dateQuery
-        return items.filter {
-            $0.value.title.localizedCaseInsensitiveContains(q)
-                || $0.value.body.localizedCaseInsensitiveContains(q)
-                || (date?.matches($0.value.experienceDate) ?? false)
+        let asTag = MemoryTag.normalize(q)
+        return items.filter { item in
+            let m = item.value
+            return m.title.localizedCaseInsensitiveContains(q)
+                || m.body.localizedCaseInsensitiveContains(q)
+                || (asTag.map { t in m.tags.contains { $0.contains(t) } } ?? false)
+                || (date?.matches(m.experienceDate) ?? false)
         }
     }
 

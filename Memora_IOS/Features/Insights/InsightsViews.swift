@@ -33,7 +33,8 @@ struct InsightsView: View {
         .navigationDestination(for: InsightsRoute.self) { route in
             switch route {
             case .emotions: EmotionalLandscapeView(model: model)
-            case .area(let area): LifeAreaDetailView(model: model, area: area)
+            case .tag(let tag): TagDetailView(model: model, tag: tag)
+            case .allTags: AllTagsView(model: model)
             case .memory(let id): MemoryDetailView(memoryId: id)
             }
         }
@@ -47,7 +48,7 @@ struct InsightsView: View {
             ContentUnavailableView {
                 Label("No kept memories in \(model.monthName)", systemImage: "chart.bar")
             } description: {
-                Text("Insights are based only on memories you keep. Start a conversation on Today and keep the memory Memora drafts.")
+                Text("Insights are based only on memories you keep. Start a conversation on Memories and keep the memory Memora drafts.")
             }
             .padding(.top, 20)
         } else if model.counts == nil, let error = model.refreshError {
@@ -67,7 +68,7 @@ struct InsightsView: View {
                 Banner(icon: "leaf", text: "Insights grow as you keep more memories. With only a few, Memora keeps things brief.") { EmptyView() }
             }
             EmotionsCard(model: model)
-            LifeAreasCard(model: model)
+            TopTagsCard(model: model)
             ComparisonCard(model: model)
         }
     }
@@ -213,27 +214,59 @@ private struct EmotionsCard: View {
     }
 }
 
-private struct LifeAreasCard: View {
+private struct TopTagsCard: View {
+    static let shown = 6
     let model: InsightsViewModel
 
     var body: some View {
-        Card(title: "Life Areas") {
-            let areas = model.lifeAreaCounts
-            if areas.isEmpty {
-                Text("No Life Areas tagged on this month's memories.").foregroundStyle(.secondary)
+        Card(title: "Top Tags") {
+            let tags = model.tagCounts
+            if tags.isEmpty {
+                Text("No tags on this month's memories.").foregroundStyle(.secondary)
             } else {
-                let maxCount = areas.first?.1 ?? 1
-                ForEach(areas, id: \.0) { pair in
-                    NavigationLink(value: InsightsRoute.area(pair.0)) {
-                        HStack {
-                            CountBar(label: pair.0.displayName, count: pair.1, maxCount: maxCount)
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-                        }
+                TagCountList(tags: Array(tags.prefix(Self.shown)))
+                if tags.count > Self.shown {
+                    NavigationLink(value: InsightsRoute.allTags) {
+                        HStack { Spacer(); Text("See all \(tags.count) tags").font(.footnote.bold()).foregroundStyle(.tint) }
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
+    }
+}
+
+/// Tag rows with relative bars; each opens that tag's memories.
+private struct TagCountList: View {
+    let tags: [TagCount]
+
+    var body: some View {
+        let maxCount = tags.map(\.count).max() ?? 1
+        ForEach(tags) { t in
+            NavigationLink(value: InsightsRoute.tag(t.tag)) {
+                HStack {
+                    CountBar(label: MemoryTag.display(t.tag), count: t.count, maxCount: maxCount)
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Every tag of the month.
+struct AllTagsView: View {
+    let model: InsightsViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                TagCountList(tags: model.tagCounts)
+            }
+            .padding(16)
+        }
+        .navigationTitle("Tags · \(model.monthName)")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -358,40 +391,23 @@ struct EmotionalLandscapeView: View {
     }
 }
 
-/// Item 45.
-struct LifeAreaDetailView: View {
+/// Item 45: one tag's memories this month (same card as every list).
+struct TagDetailView: View {
     @Environment(AppSession.self) private var session
     let model: InsightsViewModel
-    let area: LifeArea
+    let tag: String
 
     var body: some View {
-        let list = model.memories(in: area)
-        let count = model.counts?.count(area) ?? 0
+        let list = model.memories(tagged: tag)
+        let count = model.counts?.count(tag: tag) ?? list.count
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("\(count) kept \(count == 1 ? "memory" : "memories") · \(model.monthTitle)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-
-                Group {
-                    if let s = model.narrative?.summary(for: area) {
-                        Text(s.text)
-                    } else if model.isGenerating {
-                        ProgressView("Writing summary…")
-                    } else {
-                        Text("No summary yet for this area.").foregroundStyle(.secondary)
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
-
-                Text("Memories")
-                    .font(.headline)
-                    .padding(.top, 8)
-                    .accessibilityAddTraits(.isHeader)
                 if list.isEmpty {
-                    Text("Loading memories…").foregroundStyle(.secondary)
+                    Text(count == 0 ? "No memories with this tag this month." : "Loading memories…")
+                        .foregroundStyle(.secondary)
                 }
                 ForEach(list) { item in
                     NavigationLink(value: InsightsRoute.memory(item.id)) {
@@ -402,7 +418,7 @@ struct LifeAreaDetailView: View {
             }
             .padding(16)
         }
-        .navigationTitle(area.displayName)
+        .navigationTitle(MemoryTag.display(tag))
         .navigationBarTitleDisplayMode(.inline)
         // A card's Favorite/Delete bumps archiveVersion; reload so the list stays current.
         .onChange(of: session.archiveVersion) { Task { await model.refreshMemories() } }

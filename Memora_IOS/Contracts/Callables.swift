@@ -46,7 +46,8 @@ nonisolated struct MemoryPatch: Codable, Hashable, Sendable {
     var body: String? = nil
     var experienceDate: CalendarDate? = nil
     var emotions: [Emotion]? = nil
-    var lifeAreas: [LifeArea]? = nil
+    /// Stored-form tags (use `.canonicalTags`).
+    var tags: [String]? = nil
     var photoIds: [String]? = nil
 }
 

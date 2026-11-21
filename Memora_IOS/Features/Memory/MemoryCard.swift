@@ -1,10 +1,10 @@
 //
 //  MemoryCard.swift
-//  THE memory card used in every list (Memories tab, Calendar day list, Insights Life Area Detail).
+//  THE memory card used in every list (Memories tab, Calendar day list, Insights tag detail).
 //  Change the card's look or its "…" actions here only.
 //
 //  Shows: first photo (when there is one), date + favorite heart, serif title, up to two emotions,
-//  and a two-line preview. The "…" menu toggles Favorite and Deletes (with confirmation); both call
+//  a two-line preview and the tags (#travel #family, one line). The "…" menu toggles Favorite and Deletes (with confirmation); both call
 //  session.archiveChanged() so every list reloads. Navigation is up to the caller (wrap it in a link).
 //
 
@@ -46,6 +46,13 @@ struct MemoryCard: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
+                    if !memory.tags.isEmpty {
+                        Text(memory.tags.map(MemoryTag.display).joined(separator: " "))
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(.tint)
+                            .lineLimit(1)
+                            .accessibilityLabel("Tags: \(memory.tags.joined(separator: ", "))")
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

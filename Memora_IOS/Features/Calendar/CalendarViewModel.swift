@@ -10,14 +10,14 @@ import Observation
 struct CalendarFilter: Equatable {
     var favoritesOnly = false
     var emotion: Emotion?
-    var lifeArea: LifeArea?
+    var tag: String?
 
-    var isActive: Bool { favoritesOnly || emotion != nil || lifeArea != nil }
+    var isActive: Bool { favoritesOnly || emotion != nil || tag != nil }
 
     func matches(_ m: Memory) -> Bool {
         if favoritesOnly && !m.isFavorite { return false }
         if let emotion, !m.emotions.contains(emotion) { return false }
-        if let lifeArea, !m.lifeAreas.contains(lifeArea) { return false }
+        if let tag, !m.tags.contains(tag) { return false }
         return true
     }
 
@@ -25,7 +25,7 @@ struct CalendarFilter: Equatable {
         var parts: [String] = []
         if favoritesOnly { parts.append("Favorites") }
         if let emotion { parts.append(emotion.displayName) }
-        if let lifeArea { parts.append(lifeArea.displayName) }
+        if let tag { parts.append(MemoryTag.display(tag)) }
         return parts.joined(separator: " · ")
     }
 }
@@ -121,6 +121,13 @@ final class CalendarViewModel {
 
     // MARK: Memories
 
+    /// Tags on this month's memories (most used first) for the filter; keeps a chosen tag listed.
+    var monthTags: [String] {
+        var tags = TagCount.usage(memories.map(\.value.tags)).map(\.tag)
+        if let t = filter.tag, !tags.contains(t) { tags.append(t) }
+        return tags
+    }
+
     private var filtered: [Identified<Memory>] {
         memories.filter { filter.matches($0.value) }
     }
@@ -169,7 +176,7 @@ final class CalendarViewModel {
         loadError = nil
         defer { if m == month { isLoading = false } }
         do {
-            let list = try await repo.savedMemories(uid: uid, month: m, lifeArea: nil)
+            let list = try await repo.savedMemories(uid: uid, month: m)
             guard m == month else { return }
             memories = list
             loadedMonth = m

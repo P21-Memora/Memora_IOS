@@ -9,7 +9,8 @@ import Observation
 
 enum InsightsRoute: Hashable {
     case emotions
-    case area(LifeArea)
+    case tag(String)
+    case allTags
     case memory(String)
 }
 
@@ -53,17 +54,19 @@ final class InsightsViewModel {
         return Emotion.allCases.map { ($0, c.count($0)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
     }
 
-    var lifeAreaCounts: [(LifeArea, Int)] {
+    /// This month's tags, most used first (ties alphabetical).
+    var tagCounts: [TagCount] {
         guard let c = counts else { return [] }
-        return LifeArea.allCases.map { ($0, c.count($0)) }.filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }
+        return c.tags.filter { $0.value > 0 }.map { TagCount(tag: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.tag < $1.tag }
     }
 
     func memory(_ id: String) -> Memory? {
         memories.first { $0.id == id }?.value ?? previousMemories.first { $0.id == id }?.value
     }
 
-    func memories(in area: LifeArea) -> [Identified<Memory>] {
-        memories.filter { $0.value.lifeAreas.contains(area) }
+    func memories(tagged tag: String) -> [Identified<Memory>] {
+        memories.filter { $0.value.tags.contains(tag) }
     }
 
     var monthTitle: String {
@@ -148,11 +151,11 @@ final class InsightsViewModel {
     private func loadMemories(for m: MonthKey) async {
         guard let deps, let uid else { return }
         do {
-            let cur = try await deps.memories.savedMemories(uid: uid, month: m, lifeArea: nil)
+            let cur = try await deps.memories.savedMemories(uid: uid, month: m)
             guard m == month else { return }
             memories = cur
             if cur.count >= Self.comparisonMinimum {
-                let prev = try await deps.memories.savedMemories(uid: uid, month: m.previous, lifeArea: nil)
+                let prev = try await deps.memories.savedMemories(uid: uid, month: m.previous)
                 guard m == month else { return }
                 previousMemories = prev
             }

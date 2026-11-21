@@ -15,7 +15,11 @@ final class MemoryEditModel {
     var bodyText: String
     var date: Date
     var emotions: [Emotion]
-    var lifeAreas: [LifeArea]
+    var tags: [String]
+    /// Text in the "Add a tag" field.
+    var newTag = ""
+    /// The user's tags across kept memories, most used first (for tap-to-reuse).
+    private(set) var knownTags: [TagCount] = []
     /// Photos kept on the memory (existing ones, minus removed, plus finished uploads).
     private(set) var photoIds: [String]
     let uploads = PhotoAttachments(limit: StorageLimits.maxPhotosPerMemory)
@@ -30,7 +34,7 @@ final class MemoryEditModel {
         bodyText = memory.body
         date = memory.experienceDate.dateForDisplay()
         emotions = memory.emotions
-        lifeAreas = memory.lifeAreas
+        tags = memory.tags
         photoIds = memory.photoIds
     }
 
@@ -54,7 +58,7 @@ final class MemoryEditModel {
         if trimmedBody != original.body { p.body = trimmedBody }
         if calendarDate != original.experienceDate { p.experienceDate = calendarDate }
         if emotions.canonical != original.emotions { p.emotions = emotions.canonical }
-        if lifeAreas.canonical != original.lifeAreas { p.lifeAreas = lifeAreas.canonical }
+        if effectiveTags != original.tags { p.tags = effectiveTags }
         if allPhotoIds != original.photoIds { p.photoIds = allPhotoIds }
         return p
     }
@@ -77,8 +81,35 @@ final class MemoryEditModel {
         if let i = emotions.firstIndex(of: e) { emotions.remove(at: i) } else { emotions.append(e) }
     }
 
-    func toggle(_ a: LifeArea) {
-        if let i = lifeAreas.firstIndex(of: a) { lifeAreas.remove(at: i) } else { lifeAreas.append(a) }
+    // MARK: Tags
+
+    var canAddTag: Bool { tags.count < MemoryTag.maxPerMemory }
+
+    /// Tags to save: includes a tag still typed in the field (so Save doesn't drop it).
+    var effectiveTags: [String] {
+        guard canAddTag, let t = MemoryTag.normalize(newTag), !tags.contains(t) else { return tags }
+        return tags + [t]
+    }
+
+    /// Up to 12 of the user's tags not already on this memory.
+    var suggestedTags: [TagCount] {
+        Array(knownTags.filter { !tags.contains($0.tag) }.prefix(12))
+    }
+
+    func addTag(_ raw: String) {
+        guard canAddTag, let tag = MemoryTag.normalize(raw) else { return }
+        if !tags.contains(tag) { tags.append(tag) }
+        newTag = ""
+    }
+
+    func removeTag(_ tag: String) { tags.removeAll { $0 == tag } }
+
+    func loadKnownTags(uid: String, repo: any MemoryRepository) async {
+        do { knownTags = try await repo.tagUsage(uid: uid) } catch {
+            #if DEBUG
+            print("Tag suggestions load error:", error)
+            #endif
+        }
     }
 
     /// Returns true when saved.
@@ -183,11 +214,7 @@ struct MemoryEditView: View {
                 } footer: {
                     Text("Pick the feelings that fit — fewer is fine.")
                 }
-                Section("Life Areas") {
-                    FlowChips(options: LifeArea.allCases, label: { $0.displayName },
-                              isSelected: { model.lifeAreas.contains($0) }, toggle: { model.toggle($0) })
-                        .padding(.vertical, 4)
-                }
+                TagEditorSection(model: model)
                 if let message = model.errorMessage ?? (model.hasChanges ? model.validationMessage : nil) {
                     Section {
                         Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.red)
@@ -212,6 +239,7 @@ struct MemoryEditView: View {
                 }
             }
             .interactiveDismissDisabled(model.hasChanges)
+            .task { if let uid = session.uid { await model.loadKnownTags(uid: uid, repo: deps.memories) } }
         }
     }
 }
