@@ -9,7 +9,8 @@ import Foundation
 
 nonisolated enum CallableName: String, CaseIterable, Sendable {
     case completeOnboarding, updateProfile, createConversation, sendMessage, generateMemoryDraft
-    case saveMemory, updateMemory, setFavorite, deleteMemory, getMonthlyInsights, deleteAccountData
+    case saveMemory, updateMemory, setFavorite, deleteMemory, getMonthlyInsights, getPeriodInsights
+    case deleteAccountData
 }
 
 nonisolated enum MemoraErrorCode: String, Codable, CaseIterable, Sendable {

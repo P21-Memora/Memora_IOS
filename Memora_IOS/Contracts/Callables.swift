@@ -169,6 +169,35 @@ nonisolated struct GetMonthlyInsightsResponse: Codable, Hashable, Sendable {
     let evidenceRevision: Int
 }
 
+/// week: start = first day of the week; year: start = Jan 1; all: start = nil (sent as null).
+nonisolated struct GetPeriodInsightsRequest: Codable, Hashable, Sendable {
+    var requestId: String
+    var kind: InsightsPeriodKind
+    var start: CalendarDate?
+
+    private enum CodingKeys: String, CodingKey { case requestId, kind, start }
+
+    init(requestId: String, kind: InsightsPeriodKind, start: CalendarDate?) {
+        self.requestId = requestId
+        self.kind = kind
+        self.start = start
+    }
+
+    /// `start` must be present even when nil (the backend requires the key).
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(requestId, forKey: .requestId)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(start, forKey: .start)
+    }
+}
+
+nonisolated struct GetPeriodInsightsResponse: Codable, Hashable, Sendable {
+    let kind: InsightsPeriodKind
+    let start: CalendarDate?
+    let generationStatus: InsightsStatus
+}
+
 // MARK: - G. Account
 
 nonisolated struct DeleteAccountDataRequest: Codable, Hashable, Sendable {

@@ -12,7 +12,7 @@
 import Foundation
 
 nonisolated enum FirestoreCollection: String, CaseIterable, Sendable {
-    case users, conversations, messages, memories, monthlyInsights, operations
+    case users, conversations, messages, memories, monthlyInsights, periodInsights, operations
 }
 
 nonisolated enum FirestorePath {
@@ -24,6 +24,8 @@ nonisolated enum FirestorePath {
     static func memory(_ uid: String, _ id: String) -> String { "users/\(uid)/memories/\(id)" }
     static func monthlyInsightsCollection(_ uid: String) -> String { "users/\(uid)/monthlyInsights" }
     static func monthlyInsights(_ uid: String, _ month: MonthKey) -> String { "users/\(uid)/monthlyInsights/\(month)" }
+    /// id: week-YYYY-MM-DD, year-YYYY, all
+    static func periodInsights(_ uid: String, _ id: String) -> String { "users/\(uid)/periodInsights/\(id)" }
 }
 
 // MARK: - Shared sub-objects
@@ -151,6 +153,24 @@ nonisolated struct InsightsCounts: Codable, Hashable, Sendable {
 
     func count(_ e: Emotion) -> Int { emotions[e.rawValue] ?? 0 }
     func count(tag: String) -> Int { tags[tag] ?? 0 }
+
+    private enum CodingKeys: String, CodingKey { case sourceRevision, savedMemoryCount, emotions, tags }
+
+    init(sourceRevision: Int, savedMemoryCount: Int, emotions: [String: Int], tags: [String: Int]) {
+        self.sourceRevision = sourceRevision
+        self.savedMemoryCount = savedMemoryCount
+        self.emotions = emotions
+        self.tags = tags
+    }
+
+    /// `tags` may be missing on counts written before tags existed; the backend rewrites them on the next refresh.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sourceRevision = try c.decode(Int.self, forKey: .sourceRevision)
+        savedMemoryCount = try c.decode(Int.self, forKey: .savedMemoryCount)
+        emotions = try c.decode([String: Int].self, forKey: .emotions)
+        tags = try c.decodeIfPresent([String: Int].self, forKey: .tags) ?? [:]
+    }
 }
 
 nonisolated struct InsightsNarrative: Codable, Hashable, Sendable {
@@ -168,6 +188,27 @@ nonisolated struct MonthlyInsights: Codable, Hashable, Sendable {
     let generationLease: Lease?
     let sourceRevision: Int?
     let previousMonthRevision: Int?
+    let promptVersion: String?
+    let modelId: String?
+    let generatedAt: Date?
+    let counts: InsightsCounts?
+    let narrative: InsightsNarrative?
+    let failureCode: String?
+    let updatedAt: Date
+}
+
+// MARK: - users/{uid}/periodInsights/{week-YYYY-MM-DD | year-YYYY | all}
+
+/// Insights for a week, a year or all time. The narrative is stamped with a fingerprint of the
+/// memories it was written from; getPeriodInsights regenerates when they change.
+nonisolated struct PeriodInsights: Codable, Hashable, Sendable {
+    let schemaVersion: Int
+    let kind: InsightsPeriodKind
+    let start: CalendarDate?
+    let end: CalendarDate?
+    let generationStatus: InsightsStatus
+    let generationLease: Lease?
+    let fingerprint: String?
     let promptVersion: String?
     let modelId: String?
     let generatedAt: Date?

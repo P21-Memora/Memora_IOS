@@ -47,6 +47,8 @@ protocol MemoryRepository {
     func recentSavedStream(uid: String, limit: Int) -> AsyncThrowingStream<[Identified<Memory>], Error>
     /// Saved memories of a month (Calendar, Insights).
     func savedMemories(uid: String, month: MonthKey) async throws -> [Identified<Memory>]
+    /// Every saved memory with an experience date in [from, through] (either end open when nil), newest first.
+    func savedMemories(uid: String, from: CalendarDate?, through: CalendarDate?) async throws -> [Identified<Memory>]
     /// Every tag on the user's kept memories with its count, most used first (tag suggestions).
     func tagUsage(uid: String) async throws -> [TagCount]
 
@@ -97,6 +99,14 @@ final class FirebaseMemoryRepository: MemoryRepository {
 
     func savedMemories(uid: String, month: MonthKey) async throws -> [Identified<Memory>] {
         let query = saved(uid).whereField("experienceMonth", isEqualTo: month.description)
+        let snapshot = try await query.order(by: "experienceDate", descending: true).getDocuments()
+        return FirestoreStreams.decode(snapshot.documents, as: Memory.self)
+    }
+
+    func savedMemories(uid: String, from: CalendarDate?, through: CalendarDate?) async throws -> [Identified<Memory>] {
+        var query = saved(uid)
+        if let from { query = query.whereField("experienceDate", isGreaterThanOrEqualTo: from.description) }
+        if let through { query = query.whereField("experienceDate", isLessThanOrEqualTo: through.description) }
         let snapshot = try await query.order(by: "experienceDate", descending: true).getDocuments()
         return FirestoreStreams.decode(snapshot.documents, as: Memory.self)
     }

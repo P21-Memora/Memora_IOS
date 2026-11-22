@@ -1,7 +1,8 @@
 //
 //  InsightsViews.swift
-//  Insights Home (42), Emotional Landscape (43), Life Areas bars (44), Life Area Detail (45),
-//  month selector (46), sparse/threshold/failed/outdated states (47).
+//  Insights Home (42): period chips, greeting, dashboard, On this day (InsightsHomeCards.swift),
+//  then the period's summary, Emotional Landscape (43), Top Tags (44), tag detail (45),
+//  sparse/threshold/failed/outdated states (47). The chips pick the current week/month/year or all time.
 //  Counts are counts of kept memories — never scores.
 //
 
@@ -11,24 +12,29 @@ struct InsightsView: View {
     @Environment(AppDependencies.self) private var deps
     @Environment(AppSession.self) private var session
     @State private var model = InsightsViewModel()
-    @State private var pickingMonth = false
+    @State private var launcher = ConversationLauncher()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                MonthHeader(model: model) { pickingMonth = true }
+                ScopeChips(model: model)
+                GreetingCard(model: model, launcher: launcher)
+                DashboardCard(model: model)
+                OnThisDayCard(model: model, launcher: launcher)
                 content
             }
             .padding(20)
         }
         .navigationTitle("Insights")
         .refreshable { await model.retry() }
-        .task(id: "\(session.uid ?? "")-\(model.month)") {
+        .task(id: "\(session.uid ?? "")-\(model.period)-\(session.archiveVersion)") {
             if let uid = session.uid { await model.listen(uid: uid, deps: deps) }
         }
-        .sheet(isPresented: $pickingMonth) {
-            MonthPickerSheet(selected: model.month) { model.select($0) }
-                .presentationDetents([.medium, .large])
+        .task(id: "\(session.uid ?? "")-\(session.archiveVersion)") {
+            if let uid = session.uid { await model.loadToday(uid: uid, repo: deps.memories) }
+        }
+        .task(id: session.uid) {
+            if let uid = session.uid { await launcher.listen(uid: uid, repo: deps.conversations) }
         }
         .navigationDestination(for: InsightsRoute.self) { route in
             switch route {
@@ -38,19 +44,27 @@ struct InsightsView: View {
             case .memory(let id): MemoryDetailView(memoryId: id)
             }
         }
+        .fullScreenCover(item: $launcher.openChat) { target in
+            if let uid = session.uid {
+                ConversationView(uid: uid, conversationId: target.id, repo: deps.conversations)
+                    .environment(deps)
+                    .environment(session)
+            }
+        }
     }
 
+    /// The period's own sections: summary, emotions, tags, comparison.
     @ViewBuilder
     private var content: some View {
         if !model.docLoaded || (model.counts == nil && model.isRefreshing) {
-            ProgressView("Loading Insights…").frame(maxWidth: .infinity).padding(.top, 60)
-        } else if model.isEmptyMonth {
+            ProgressView("Loading Insights…").frame(maxWidth: .infinity).padding(.top, 40)
+        } else if model.isEmptyPeriod {
             ContentUnavailableView {
-                Label("No kept memories in \(model.monthName)", systemImage: "chart.bar")
+                Label(model.scope == .all ? "No kept memories yet" : "No kept memories \(model.period.inPhrase)",
+                      systemImage: "chart.bar")
             } description: {
-                Text("Insights are based only on memories you keep. Start a conversation on Memories and keep the memory Memora drafts.")
+                Text("Insights are based only on memories you keep. Start a conversation and keep the memory Memora drafts.")
             }
-            .padding(.top, 20)
         } else if model.counts == nil, let error = model.refreshError {
             ContentUnavailableView {
                 Label("Couldn't load Insights", systemImage: "exclamationmark.triangle")
@@ -61,7 +75,7 @@ struct InsightsView: View {
             }
         } else {
             SummaryCard(model: model)
-            Text("\(model.savedCount) kept \(model.savedCount == 1 ? "memory" : "memories") in \(model.monthName)")
+            Text("\(model.savedCount) kept \(model.savedCount == 1 ? "memory" : "memories") \(model.period.inPhrase)")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if model.isSparse {
@@ -69,80 +83,15 @@ struct InsightsView: View {
             }
             EmotionsCard(model: model)
             TopTagsCard(model: model)
-            ComparisonCard(model: model)
+            if model.hasComparison { ComparisonCard(model: model) }
         }
-    }
-}
-
-// MARK: - Header & month selector
-
-private struct MonthHeader: View {
-    let model: InsightsViewModel
-    let onPick: () -> Void
-
-    var body: some View {
-        HStack {
-            Button { model.select(model.month.previous) } label: { Image(systemName: "chevron.left") }
-                .accessibilityLabel("Previous month")
-            Spacer()
-            Button(action: onPick) {
-                HStack(spacing: 4) {
-                    Text(model.monthTitle).font(.title3.bold())
-                    Image(systemName: "chevron.down").font(.caption.bold())
-                }
-                .foregroundStyle(.primary)
-            }
-            .accessibilityLabel("\(model.monthTitle). Choose month")
-            Spacer()
-            Button { model.select(model.month.next) } label: { Image(systemName: "chevron.right") }
-                .disabled(!model.canGoForward)
-                .accessibilityLabel("Next month")
-        }
-        .font(.title3)
-    }
-}
-
-/// Item 46: shared month selector.
-struct MonthPickerSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let selected: MonthKey
-    let onSelect: (MonthKey) -> Void
-
-    private var months: [MonthKey] {
-        let now = MonthKey.current()
-        return (0..<36).map { now.adding(months: -$0) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List(months, id: \.self) { m in
-                Button {
-                    onSelect(m)
-                    dismiss()
-                } label: {
-                    HStack {
-                        Text(title(m)).foregroundStyle(.primary)
-                        Spacer()
-                        if m == selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
-                    }
-                }
-                .accessibilityAddTraits(m == selected ? .isSelected : [])
-            }
-            .navigationTitle("Choose Month")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-        }
-    }
-
-    private func title(_ m: MonthKey) -> String {
-        (CalendarDate(year: m.year, month: m.month, day: 1)?.dateForDisplay() ?? Date())
-            .formatted(.dateTime.month(.wide).year())
     }
 }
 
 // MARK: - Cards
 
-private struct Card<Content: View>: View {
+/// The rounded section used across Insights.
+struct InsightsCard<Content: View>: View {
     let title: String?
     @ViewBuilder let content: () -> Content
 
@@ -161,7 +110,7 @@ private struct SummaryCard: View {
     let model: InsightsViewModel
 
     var body: some View {
-        Card(title: nil) {
+        InsightsCard(title: nil) {
             if let n = model.narrative {
                 Text(n.summaryTitle).font(.title3.bold())
                 Text(n.summaryBody).font(.body)
@@ -170,10 +119,10 @@ private struct SummaryCard: View {
             } else if model.isGenerating {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Writing your monthly summary…").foregroundStyle(.secondary)
+                    Text("Writing your \(model.period.noun) summary…").foregroundStyle(.secondary)
                 }
             } else if model.status == .failed || model.refreshError != nil {
-                Label("Memora couldn't write this month's summary.", systemImage: "exclamationmark.triangle")
+                Label("Memora couldn't write this summary.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.secondary)
                 if let error = model.refreshError { Text(error).font(.caption).foregroundStyle(.secondary) }
                 Button("Try Again") { Task { await model.retry() } }
@@ -194,10 +143,10 @@ private struct EmotionsCard: View {
 
     var body: some View {
         NavigationLink(value: InsightsRoute.emotions) {
-            Card(title: "Emotional Landscape") {
+            InsightsCard(title: "Emotional Landscape") {
                 let top = Array(model.emotionCounts.prefix(4))
                 if top.isEmpty {
-                    Text("No emotions tagged on this month's memories.").foregroundStyle(.secondary)
+                    Text("No emotions on these memories.").foregroundStyle(.secondary)
                 } else {
                     let maxCount = top.first?.1 ?? 1
                     ForEach(top, id: \.0) { pair in
@@ -219,10 +168,10 @@ private struct TopTagsCard: View {
     let model: InsightsViewModel
 
     var body: some View {
-        Card(title: "Top Tags") {
+        InsightsCard(title: "Top Tags") {
             let tags = model.tagCounts
             if tags.isEmpty {
-                Text("No tags on this month's memories.").foregroundStyle(.secondary)
+                Text("No tags on these memories.").foregroundStyle(.secondary)
             } else {
                 TagCountList(tags: Array(tags.prefix(Self.shown)))
                 if tags.count > Self.shown {
@@ -265,7 +214,7 @@ struct AllTagsView: View {
             }
             .padding(16)
         }
-        .navigationTitle("Tags · \(model.monthName)")
+        .navigationTitle("Tags · \(model.periodName)")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -274,18 +223,18 @@ private struct ComparisonCard: View {
     let model: InsightsViewModel
 
     var body: some View {
-        Card(title: "Compared with last month") {
+        InsightsCard(title: "Compared with last \(model.period.noun)") {
             if let c = model.narrative?.comparison {
                 Text(c.text)
                 EvidenceList(model: model, ids: c.evidenceMemoryIds)
             } else if model.savedCount < InsightsViewModel.comparisonMinimum {
-                Text("A comparison appears when both months have at least \(InsightsViewModel.comparisonMinimum) kept memories.")
+                Text("A comparison appears when both \(model.period.noun)s have at least \(InsightsViewModel.comparisonMinimum) kept memories.")
                     .font(.subheadline).foregroundStyle(.secondary)
             } else if model.narrative != nil {
-                Text("Last month needs at least \(InsightsViewModel.comparisonMinimum) kept memories for a comparison.")
+                Text("Last \(model.period.noun) needs at least \(InsightsViewModel.comparisonMinimum) kept memories for a comparison.")
                     .font(.subheadline).foregroundStyle(.secondary)
             } else {
-                Text("Waiting for this month's summary.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Waiting for the summary.").font(.subheadline).foregroundStyle(.secondary)
             }
         }
     }
@@ -361,7 +310,7 @@ struct EmotionalLandscapeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(model.monthTitle).font(.subheadline).foregroundStyle(.secondary)
+                Text(model.periodTitle).font(.subheadline).foregroundStyle(.secondary)
                 if let s = model.narrative?.emotionalSummary {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(s.text).font(.body)
@@ -377,7 +326,7 @@ struct EmotionalLandscapeView: View {
                         CountBar(label: pair.0.displayName, count: pair.1, maxCount: maxCount)
                     }
                     if all.isEmpty {
-                        Text("No emotions tagged this month.").foregroundStyle(.secondary)
+                        Text("No emotions on these memories.").foregroundStyle(.secondary)
                     }
                 }
                 Text("Each number is how many kept memories include that emotion. They describe your archive — they aren't scores.")
@@ -391,7 +340,7 @@ struct EmotionalLandscapeView: View {
     }
 }
 
-/// Item 45: one tag's memories this month (same card as every list).
+/// Item 45: one tag's memories in the chosen period (same card as every list).
 struct TagDetailView: View {
     @Environment(AppSession.self) private var session
     let model: InsightsViewModel
@@ -402,11 +351,11 @@ struct TagDetailView: View {
         let count = model.counts?.count(tag: tag) ?? list.count
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("\(count) kept \(count == 1 ? "memory" : "memories") · \(model.monthTitle)")
+                Text("\(count) kept \(count == 1 ? "memory" : "memories") · \(model.periodTitle)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if list.isEmpty {
-                    Text(count == 0 ? "No memories with this tag this month." : "Loading memories…")
+                    Text(count == 0 ? "No memories with this tag in this period." : "Loading memories…")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(list) { item in

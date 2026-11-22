@@ -69,11 +69,16 @@ nonisolated enum RelationshipStatus: String, Codable, CaseIterable, Sendable {
 
 nonisolated enum OperationType: String, Codable, CaseIterable, Sendable {
     case createConversation, sendMessage, generateMemoryDraft, saveMemory
-    case updateMemory, deleteMemory, generateMonthlyInsights, deleteAccountData
+    case updateMemory, deleteMemory, generateMonthlyInsights, generatePeriodInsights, deleteAccountData
 }
 
 nonisolated enum OperationStatus: String, Codable, CaseIterable, Sendable {
     case inProgress, succeeded, failed
+}
+
+/// Insights periods besides a month (periodInsights docs; backend contracts/periods.ts).
+nonisolated enum InsightsPeriodKind: String, Codable, CaseIterable, Sendable {
+    case week, year, all
 }
 
 nonisolated enum InsightsStatus: String, Codable, CaseIterable, Sendable {
