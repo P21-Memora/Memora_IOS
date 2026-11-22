@@ -1,6 +1,6 @@
 //
 //  MemoryDetailView.swift
-//  Memory Detail (item 31): read, favorite, edit, delete, and reopen the source conversation.
+//  Memory Detail (item 31): read, favorite, edit, share as image, delete, and reopen the source conversation.
 //
 
 import SwiftUI
@@ -70,6 +70,7 @@ struct MemoryDetailView: View {
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var openChat: ChatTarget?
+    @State private var sharing = false
 
     init(memoryId: String) {
         _model = State(initialValue: MemoryDetailModel(memoryId: memoryId))
@@ -120,6 +121,7 @@ struct MemoryDetailView: View {
                     .accessibilityLabel(model.isFavorite ? "Remove from favorites" : "Add to favorites")
                     Menu {
                         Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
+                        Button { sharing = true } label: { Label("Share as Image", systemImage: "square.and.arrow.up") }
                         Button(role: .destructive) { confirmDelete = true } label: {
                             Label("Delete", systemImage: "trash")
                         }
@@ -143,6 +145,11 @@ struct MemoryDetailView: View {
         .sheet(isPresented: $editing) {
             if let memory = model.memory {
                 MemoryEditView(memoryId: model.memoryId, memory: memory)
+            }
+        }
+        .sheet(isPresented: $sharing) {
+            if let memory = model.memory {
+                MemoryShareView(memory: memory)
             }
         }
         .confirmationDialog("Delete this memory?", isPresented: $confirmDelete, titleVisibility: .visible) {
