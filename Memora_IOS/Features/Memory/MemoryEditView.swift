@@ -91,9 +91,17 @@ final class MemoryEditModel {
         return tags + [t]
     }
 
-    /// Up to 12 of the user's tags not already on this memory.
+    /// What's typed in "Add a tag", in stored form ("" when empty or nothing usable).
+    var tagFilter: String { MemoryTag.normalize(newTag) ?? "" }
+
+    /// All of the user's tags not already on this memory, most used first. While typing, only
+    /// tags containing the text, with the ones that start with it first.
     var suggestedTags: [TagCount] {
-        Array(knownTags.filter { !tags.contains($0.tag) }.prefix(12))
+        let available = knownTags.filter { !tags.contains($0.tag) }
+        let q = tagFilter
+        guard !q.isEmpty else { return available }
+        let matches = available.filter { $0.tag.contains(q) }
+        return matches.filter { $0.tag.hasPrefix(q) } + matches.filter { !$0.tag.hasPrefix(q) }
     }
 
     func addTag(_ raw: String) {

@@ -86,9 +86,12 @@ struct TagEditorSection: View {
                         .disabled(MemoryTag.normalize(model.newTag) == nil)
                 }
                 let suggestions = model.suggestedTags
-                if !suggestions.isEmpty {
+                if !model.tagFilter.isEmpty && suggestions.isEmpty {
+                    Text("No matching tags. Tap Add to create \(MemoryTag.display(model.tagFilter)).")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if !suggestions.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Your tags").font(.caption).foregroundStyle(.secondary)
+                        Text(model.tagFilter.isEmpty ? "Your tags" : "Matching tags").font(.caption).foregroundStyle(.secondary)
                         FlowLayout {
                             ForEach(suggestions) { t in
                                 Button { model.addTag(t.tag) } label: {
