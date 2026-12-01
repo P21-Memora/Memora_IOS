@@ -150,11 +150,12 @@ struct MemoryPreviewView: View {
             .overlay {
                 if model.isWorking {
                     VStack(spacing: 12) {
-                        ProgressView()
-                        Text(model.workingLabel).font(.subheadline)
+                        MemoraOrb(size: 40, isThinking: true)
+                        Text(model.workingLabel).font(.subheadline.weight(.bold))
                     }
                     .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .glassSurface()
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -191,8 +192,10 @@ struct MemoryPreviewView: View {
     private func content(_ memory: Memory) -> some View {
         VStack(spacing: 0) {
             ScrollView {
-                MemoryCoverPhoto(photoIds: memory.photoIds)
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Drafted by Memora from your conversation. Edit anything that isn't quite right.")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.inkSoft)
                     if model.isStale {
                         Banner(
                             icon: "arrow.triangle.2.circlepath",
@@ -207,41 +210,75 @@ struct MemoryPreviewView: View {
                             EmptyView()
                         }
                     }
-                    MemoryContentView(memory: memory)
-                    Text("Drafted by Memora from your conversation. Edit anything that isn't quite right.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    draftCard(memory)
                 }
                 .padding(20)
             }
             footer
         }
+        .background(SkyBackground())
+    }
+
+    /// The draft itself: see-through with a dashed edge until it's kept (Afterglow `draftCard`).
+    private func draftCard(_ memory: Memory) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                HStack(spacing: 6) {
+                    Circle().strokeBorder(Theme.accent, lineWidth: 1.5).frame(width: 9, height: 9)
+                    Text(model.didKeep ? "Kept" : "Still forming · not kept yet")
+                }
+                .font(.caption.weight(.heavy))
+                .foregroundStyle(Theme.plumInk)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Theme.card.opacity(0.7), in: Capsule())
+                Spacer()
+                Text(memory.experienceDate.dateForDisplay().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.inkSoft)
+            }
+            MemoryCoverPhoto(photoIds: memory.photoIds, height: 180, cornerRadius: 22)
+            MemoryContentView(memory: memory, showsDate: false)
+        }
+        .padding(18)
+        .draftCard()
     }
 
     private var footer: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 6) {
             if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.circle")
-                    .font(.footnote)
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             Button {
                 Task { await model.keep(deps.memories) }
             } label: {
-                Text("Keep Memory").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 32)
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(Theme.glow)
+                        .frame(width: 12, height: 12)
+                        .shadow(color: Theme.glow, radius: 5)
+                        .accessibilityHidden(true)
+                    Text("Keep memory")
+                }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.memoraPrimary)
             .disabled(model.isWorking)
             HStack {
                 Button("Edit") { editing = true }
-                Spacer()
-                Button("Continue Reflecting") { dismiss() }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                Button("Continue reflecting") { dismiss() }
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
+            .font(.body.weight(.bold))
+            .foregroundStyle(Theme.plumInk)
             .disabled(model.isWorking)
         }
-        .padding(20)
-        .background(.bar)
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
     }
 }
 
@@ -252,14 +289,15 @@ struct Banner<Action: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon).foregroundStyle(.tint)
+            Image(systemName: icon).foregroundStyle(Theme.plumInk)
             VStack(alignment: .leading, spacing: 6) {
-                Text(text).font(.footnote)
+                Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
                 action()
+                    .foregroundStyle(Theme.plumInk)
             }
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+        .background(Theme.plumTint, in: RoundedRectangle(cornerRadius: 16))
     }
 }

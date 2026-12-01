@@ -10,42 +10,68 @@ struct SheetTarget: Identifiable, Hashable {
     let id: String
 }
 
-/// Title, date, body, photos and labels of a memory.
+/// Title, date, body, photos, emotions and tags of a memory (Afterglow type and chips).
 struct MemoryContentView: View {
     let memory: Memory
+    /// The draft Preview shows the date in its own header row.
+    var showsDate = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(memory.experienceDate.dateForDisplay().formatted(date: .long, time: .omitted))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if showsDate {
+                    Text(memory.experienceDate.dateForDisplay().formatted(date: .long, time: .omitted))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.inkSoft)
+                }
                 Text(memory.title)
-                    .font(.title2.bold())
+                    .font(.title.weight(.heavy))
+                    .foregroundStyle(Theme.ink)
             }
             Text(memory.body)
                 .font(.body)
-                .lineSpacing(3)
+                .lineSpacing(4)
+                .foregroundStyle(Theme.ink)
                 .textSelection(.enabled)
-            // The first photo is the cover above (MemoryCoverPhoto); a single photo isn't repeated here.
+            // The cover is drawn by the caller (MemoryCoverPhoto); a single photo isn't repeated here.
             if memory.photoIds.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Photos", systemImage: "photo.on.rectangle")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .textCase(.uppercase)
+                    SectionLabel(title: "Photos")
                     PhotoGrid(photoIds: memory.photoIds, size: 120)
                         .frame(height: 120)
                 }
             }
-            if !memory.emotions.isEmpty {
-                LabelGroup(title: "Emotions", labels: memory.emotions.map(\.displayName), systemImage: "heart")
-            }
-            if !memory.tags.isEmpty {
-                LabelGroup(title: "Tags", labels: memory.tags.map(MemoryTag.display), systemImage: "number")
+            if !memory.emotions.isEmpty || !memory.tags.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    if !memory.emotions.isEmpty {
+                        FlowLayout(spacing: 6) {
+                            ForEach(memory.emotions, id: \.self) { EmotionChip(emotion: $0) }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("Emotions: \(memory.emotions.map(\.displayName).joined(separator: ", "))")
+                    }
+                    if !memory.tags.isEmpty {
+                        Text(memory.tags.map(MemoryTag.display).joined(separator: " "))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Theme.plumInk)
+                            .accessibilityLabel("Tags: \(memory.tags.joined(separator: ", "))")
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Small heavy caption over a group ("PHOTOS").
+struct SectionLabel: View {
+    let title: String
+    var body: some View {
+        Text(title)
+            .font(.caption.weight(.heavy))
+            .foregroundStyle(Theme.inkSoft)
+            .textCase(.uppercase)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -54,6 +80,10 @@ struct MemoryContentView: View {
 struct MemoryCoverPhoto: View {
     let photoIds: [String]
     var height: CGFloat = 300
+    /// 0 = edge to edge; the draft Preview rounds it inside its card.
+    var cornerRadius: CGFloat = 0
+    /// Memory Detail fades the bottom of the photo into the page background.
+    var fadesInto: Color? = nil
     @State private var viewing: SheetTarget?
 
     var body: some View {
@@ -61,7 +91,14 @@ struct MemoryCoverPhoto: View {
             StoragePhotoView(photoId: cover, thumbnail: false)
                 .frame(height: height)
                 .frame(maxWidth: .infinity)
-                .clipped()
+                .overlay(alignment: .bottom) {
+                    if let fadesInto {
+                        LinearGradient(colors: [fadesInto.opacity(0), fadesInto], startPoint: .top, endPoint: .bottom)
+                            .frame(height: height * 0.4)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
                 .contentShape(Rectangle())
                 .onTapGesture { viewing = SheetTarget(id: cover) }
                 .accessibilityLabel("Cover photo")
@@ -71,34 +108,5 @@ struct MemoryCoverPhoto: View {
                     PhotoViewer(photoIds: photoIds, startAt: target.id)
                 }
         }
-    }
-}
-
-struct LabelGroup: View {
-    let title: String
-    let labels: [String]
-    let systemImage: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
-                ForEach(labels, id: \.self) { label in
-                    Text(label)
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .frame(maxWidth: .infinity)
-                        .background(Color.accentColor.opacity(0.15), in: Capsule())
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title): \(labels.joined(separator: ", "))")
     }
 }
