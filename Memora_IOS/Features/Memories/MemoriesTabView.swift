@@ -14,6 +14,8 @@ struct MemoriesTabView: View {
 
     var body: some View {
         content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(SkyBackground())
             .navigationTitle("Memories")
             .searchable(text: $model.searchText, prompt: "Search words, dates or #tags")
             .refreshable { await reload() }
@@ -74,11 +76,18 @@ struct MemoriesTabView: View {
                         ContentUnavailableView.search(text: model.searchText)
                     } else {
                         ForEach(sections, id: \.month) { section in
-                            Text(section.title)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 12)
-                                .accessibilityAddTraits(.isHeader)
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(section.title)
+                                    .font(.subheadline.weight(.heavy))
+                                    .foregroundStyle(Theme.ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                Spacer()
+                                Text("\(section.items.count) \(section.items.count == 1 ? "memory" : "memories")")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.inkSoft)
+                            }
+                            .padding(.horizontal, 4)
+                            .padding(.top, 12)
                             ForEach(section.items) { item in
                                 NavigationLink(value: SheetTarget(id: item.id)) {
                                     MemoryCard(item: item)
@@ -107,7 +116,7 @@ struct MemoriesTabView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Theme.screenMargin)
                 .padding(.bottom, 16)
             }
         }
@@ -124,12 +133,11 @@ struct MemoriesTabView: View {
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline.weight(.heavy))
                 .padding(.horizontal, 22)
                 .padding(.vertical, 10)
-                .foregroundStyle(selected ? Color.white : Color.primary)
-                .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color(.secondarySystemBackground)),
-                            in: Capsule())
+                .foregroundStyle(selected ? Theme.onAccent : Theme.plumInk)
+                .background(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.card.opacity(0.7)), in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -152,8 +160,8 @@ struct MemoriesTabView: View {
                 Text("\(model.visibleItems.count) \(model.visibleItems.count == 1 ? "match" : "matches")")
             }
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(Theme.inkSoft)
         .accessibilityElement(children: .combine)
     }
 
@@ -186,7 +194,7 @@ struct MemoriesTabView: View {
                 result[result.count - 1] = MonthSection(month: m, title: last.title, items: last.items + [item])
             } else {
                 let date = CalendarDate(year: m.year, month: m.month, day: 1)?.dateForDisplay() ?? Date()
-                result.append(MonthSection(month: m, title: date.formatted(.dateTime.month(.wide).year()).uppercased(), items: [item]))
+                result.append(MonthSection(month: m, title: date.formatted(.dateTime.month(.wide).year()), items: [item]))
             }
         }
         return result

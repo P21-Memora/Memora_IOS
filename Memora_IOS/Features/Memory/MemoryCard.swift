@@ -3,7 +3,8 @@
 //  THE memory card used in every list (Memories tab, Calendar day list, Insights tag detail).
 //  Change the card's look or its "…" actions here only.
 //
-//  Shows: first photo (when there is one), date + favorite heart, serif title, up to two emotions,
+//  Afterglow: solid card (memoraCard), photo on the left, date + glow heart, heavy rounded title,
+//  up to two emotions as EmotionChips (word + orb),
 //  a two-line preview and the tags (#travel #family, one line). The "…" menu toggles Favorite and Deletes (with confirmation); both call
 //  session.archiveChanged() so every list reloads. Navigation is up to the caller (wrap it in a link).
 //
@@ -30,26 +31,26 @@ struct MemoryCard: View {
                 if let photoId = memory.photoIds.first {
                     // Stretches to the text column's height (same 12 pt margin top and bottom), at least 104 pt.
                     StoragePhotoView(photoId: photoId)
-                        .frame(width: 104)
-                        .frame(minHeight: 104, maxHeight: .infinity)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .frame(width: 92)
+                        .frame(minHeight: 92, maxHeight: .infinity)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
                         .accessibilityHidden(true)
                 }
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 5) {
                     header
                     Text(memory.title)
-                        .font(.title3.weight(.semibold))
-                        .fontDesign(.serif)
+                        .font(.title3.weight(.heavy))
+                        .foregroundStyle(Theme.ink)
                         .lineLimit(2)
                     emotions
                     Text(memory.body)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.inkSoft)
                         .lineLimit(2)
                     if !memory.tags.isEmpty {
                         Text(memory.tags.map(MemoryTag.display).joined(separator: " "))
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(.tint)
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(Theme.plumInk)
                             .lineLimit(1)
                             .accessibilityLabel("Tags: \(memory.tags.joined(separator: ", "))")
                     }
@@ -65,8 +66,8 @@ struct MemoryCard: View {
             }
         }
         .padding(12)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
-        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .memoraCard()
+        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
         .opacity(isWorking ? 0.6 : 1)
         .accessibilityElement(children: .contain)
         .confirmationDialog("Delete this memory?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -80,11 +81,12 @@ struct MemoryCard: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(memory.experienceDate.dateForDisplay().formatted(date: .abbreviated, time: .omitted))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            Text(memory.experienceDate.dateForDisplay().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.inkSoft)
             if memory.isFavorite {
-                Image(systemName: "heart.fill").font(.caption).foregroundStyle(.pink)
+                // Glow marks favourites (Afterglow: glow is never a button).
+                Image(systemName: "heart.fill").font(.caption).foregroundStyle(Theme.glow)
                     .accessibilityLabel("Favorite")
             }
             Spacer(minLength: 4)
@@ -99,7 +101,8 @@ struct MemoryCard: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.body.weight(.semibold))
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(Theme.plumInk)
                         .frame(width: 32, height: 24)
                         .contentShape(Rectangle())
                 }
@@ -114,14 +117,10 @@ struct MemoryCard: View {
         if !memory.emotions.isEmpty {
             HStack(spacing: 6) {
                 ForEach(memory.emotions.prefix(2), id: \.self) { e in
-                    Text(e.displayName)
-                        .font(.footnote.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Color.accentColor.opacity(0.14), in: Capsule())
+                    EmotionChip(emotion: e)
                 }
                 if memory.emotions.count > 2 {
-                    Text("+\(memory.emotions.count - 2)").font(.footnote).foregroundStyle(.secondary)
+                    Text("+\(memory.emotions.count - 2)").font(.footnote.weight(.semibold)).foregroundStyle(Theme.inkSoft)
                 }
             }
         }

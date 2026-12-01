@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 // MARK: - Tokens
 
@@ -37,6 +38,25 @@ nonisolated enum Theme {
     static let heroRadius: CGFloat = 30
     static let photoRadius: CGFloat = 20
     static let screenMargin: CGFloat = 20
+}
+
+// MARK: - Navigation bar titles
+
+extension Theme {
+    /// Navigation titles in heavy SF Rounded and Ink (UIKit bars ignore SwiftUI's `.fontDesign`).
+    /// Call once at launch (MyApp.init).
+    @MainActor static func configureNavigationBar() {
+        func rounded(_ style: UIFont.TextStyle, _ weight: UIFont.Weight) -> UIFont {
+            let base = UIFont.preferredFont(forTextStyle: style)
+            let font = UIFont.systemFont(ofSize: base.pointSize, weight: weight)
+            guard let descriptor = font.fontDescriptor.withDesign(.rounded) else { return font }
+            return UIFont(descriptor: descriptor, size: base.pointSize)
+        }
+        let ink = UIColor(named: "Ink") ?? .label
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: rounded(.largeTitle, .heavy), .foregroundColor: ink]
+        bar.titleTextAttributes = [.font: rounded(.headline, .bold), .foregroundColor: ink]
+    }
 }
 
 // MARK: - Emotion orbs

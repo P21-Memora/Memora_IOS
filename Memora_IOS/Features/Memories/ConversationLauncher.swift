@@ -76,7 +76,7 @@ struct ConversationLauncherBar: View {
                         HStack(spacing: 10) {
                             Image(systemName: "bubble.left.and.text.bubble.right.fill")
                             VStack(alignment: .leading, spacing: 0) {
-                                Text("Continue").font(.headline)
+                                Text("Continue").font(.headline.weight(.heavy))
                                 if let title = c.value.title {
                                     Text(title).font(.caption).lineLimit(1).opacity(0.85)
                                 }
@@ -85,8 +85,8 @@ struct ConversationLauncherBar: View {
                         .frame(maxWidth: 280, alignment: .leading)
                         .padding(.horizontal, 20)
                         .frame(height: 56)
-                        .foregroundStyle(.white)
-                        .background(Color.accentColor, in: Capsule())
+                        .foregroundStyle(Theme.onAccent)
+                        .background(Theme.accent, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Continue conversation\(c.value.title.map { ": \($0)" } ?? "")")
@@ -95,8 +95,9 @@ struct ConversationLauncherBar: View {
                         ZStack {
                             if launcher.isStarting { ProgressView() } else { Image(systemName: "plus").font(.title3.weight(.semibold)) }
                         }
+                        .foregroundStyle(Theme.plumInk)
                         .frame(width: 56, height: 56)
-                        .background(.regularMaterial, in: Circle())
+                        .glassSurface(radius: 28)
                     }
                     .buttonStyle(.plain)
                     .disabled(launcher.isStarting)
@@ -105,22 +106,22 @@ struct ConversationLauncherBar: View {
                     Button { Task { await launcher.start(repo: deps.conversations) } } label: {
                         HStack(spacing: 10) {
                             if launcher.isStarting {
-                                ProgressView().tint(.white)
+                                ProgressView().tint(Theme.onAccent)
                             } else {
                                 Image(systemName: "bubble.left.and.bubble.right.fill")
                             }
-                            Text("Start a conversation").font(.headline)
+                            Text("Start a conversation").font(.headline.weight(.heavy))
                         }
                         .padding(.horizontal, 24)
                         .frame(height: 56)
-                        .foregroundStyle(.white)
-                        .background(Color.accentColor, in: Capsule())
+                        .foregroundStyle(Theme.onAccent)
+                        .background(Theme.accent, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(launcher.isStarting)
                 }
             }
-            .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+            .shadow(color: Theme.accent.opacity(0.3), radius: 13, y: 8)
         }
         .padding(.bottom, 8)
     }

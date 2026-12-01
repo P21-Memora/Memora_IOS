@@ -14,7 +14,7 @@ struct MainTabView: View {
             Tab("Calendar", systemImage: "calendar") {
                 NavigationStack { MemoriesHomeView() }
             }
-            Tab("Insights", systemImage: "chart.bar") {
+            Tab("Insights", systemImage: "sun.max") {
                 NavigationStack { InsightsView() }
             }
             Tab("You", systemImage: "person.crop.circle") {

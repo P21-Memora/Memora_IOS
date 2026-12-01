@@ -10,6 +10,7 @@ import GoogleSignIn
 
     init() {
         FirebaseBootstrap.configure()
+        Theme.configureNavigationBar()
         let deps = AppDependencies.live()
         _dependencies = State(initialValue: deps)
         _session = State(initialValue: AppSession(deps: deps))
