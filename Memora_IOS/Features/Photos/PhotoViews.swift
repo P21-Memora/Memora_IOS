@@ -201,7 +201,11 @@ struct PendingPhotoStrip: View {
 /// Library (PhotosPicker) + camera buttons that hand back UIImages.
 struct PhotoPickButtons: View {
     let remaining: Int
+    /// `.composer`: a round plum-tint "+" (Afterglow chat composer). Default: the photo icon.
+    var style: Style = .icon
     let onImage: (UIImage) -> Void
+
+    enum Style { case icon, composer }
     @State private var selection: [PhotosPickerItem] = []
     @State private var showCamera = false
     @State private var showLibrary = false
@@ -215,7 +219,16 @@ struct PhotoPickButtons: View {
                 Button { showCamera = true } label: { Label("Take Photo", systemImage: "camera") }
             }
         } label: {
-            Image(systemName: "photo.badge.plus").font(.title3)
+            switch style {
+            case .icon:
+                Image(systemName: "photo.badge.plus").font(.title3)
+            case .composer:
+                Image(systemName: "plus")
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Theme.plumInk)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.plumTint, in: Circle())
+            }
         }
         .disabled(remaining == 0)
         .accessibilityLabel("Add photo")

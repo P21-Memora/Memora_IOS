@@ -161,9 +161,9 @@ final class ConversationViewModel {
     // MARK: Memory
 
     var memoryActionTitle: String {
-        if conversation?.currentDraftId != nil { return "Review Draft" }
-        if conversation?.linkedMemoryId != nil { return "Update Memory" }
-        return "Create Memory"
+        if conversation?.currentDraftId != nil { return "Review your draft" }
+        if conversation?.linkedMemoryId != nil { return "Update your memory" }
+        return "Turn this into a memory"
     }
 
     var canCreateMemory: Bool {
