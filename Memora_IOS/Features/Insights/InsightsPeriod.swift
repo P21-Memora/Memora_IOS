@@ -13,9 +13,9 @@ nonisolated enum InsightsScope: String, CaseIterable, Identifiable {
 
     var chipTitle: String {
         switch self {
-        case .week: "This week"
-        case .month: "This month"
-        case .year: "This year"
+        case .week: "Week"
+        case .month: "Month"
+        case .year: "Year"
         case .all: "All time"
         }
     }
