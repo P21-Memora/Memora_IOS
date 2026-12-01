@@ -45,79 +45,68 @@ struct YouView: View {
     private var profile: UserProfile? { session.profile }
 
     var body: some View {
-        List {
-            Section {
-                HStack(spacing: 14) {
-                    AvatarView(photoId: profile?.avatarPhotoId, size: 72)
-                        .overlay {
-                            if isUpdatingAvatar {
-                                ProgressView()
-                                    .tint(.white)
-                                    .frame(width: 72, height: 72)
-                                    .background(.black.opacity(0.35), in: Circle())
+        ScrollView {
+            VStack(spacing: 18) {
+                profileCard
+                streakTiles
+                if let p = profile {
+                    YouGroup(title: "Conversation",
+                             footer: "These shape how Memora talks with you. They're never used to label or classify your memories.") {
+                        Menu {
+                            Picker("Response style", selection: Binding(
+                                get: { p.responseStyle },
+                                set: { style in Task { await update(UpdateProfileRequest(responseStyle: style)) } }
+                            )) {
+                                ForEach(ResponseStyle.allCases, id: \.self) { Text($0.displayName).tag($0) }
                             }
+                        } label: {
+                            YouRow(icon: "text.bubble", title: "Response style", value: p.responseStyle.displayName, accessory: .menu)
                         }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(profile?.displayName ?? "Your name").font(.title3.weight(.heavy))
-                        Text(deps.auth.currentUserEmail ?? "").font(.subheadline).foregroundStyle(Theme.inkSoft)
+                        YouDivider()
+                        Button { editingGoals = true } label: {
+                            YouRow(icon: "target", title: "Goals",
+                                   value: p.goals.isEmpty ? "None" : p.goals.map(\.displayName).joined(separator: ", "))
+                        }
                     }
                 }
-                .padding(.vertical, 4)
-                Button("Edit Name") { editingName = true }
-                Button("Change Profile Picture") { showAvatarLibrary = true }
-                    .disabled(isUpdatingAvatar)
-                if let p = profile, p.longestStreak > 0 {
-                    LabeledContent("Reflection streak", value: "\(session.effectiveStreak) days")
-                    LabeledContent("Longest streak", value: "\(p.longestStreak) days")
+                YouGroup(title: "Appearance") {
+                    appearancePicker.padding(12)
                 }
-            }
-
-            if let p = profile {
-                Section {
-                    Picker("Response style", selection: Binding(
-                        get: { p.responseStyle },
-                        set: { style in Task { await update(UpdateProfileRequest(responseStyle: style)) } }
-                    )) {
-                        ForEach(ResponseStyle.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                YouGroup(title: "Privacy") {
+                    NavigationLink { PrivacyInfoView() } label: {
+                        YouRow(icon: "lock.shield", title: "How your data is used")
                     }
-                    Button {
-                        editingGoals = true
-                    } label: {
-                        LabeledContent("Goals", value: p.goals.isEmpty ? "None" : p.goals.map(\.displayName).joined(separator: ", "))
-                            .foregroundStyle(.primary)
+                    YouDivider()
+                    NavigationLink { UserAgreementReadView() } label: {
+                        YouRow(icon: "doc.text", title: "User Agreement")
                     }
-                } header: {
-                    Text("Conversation")
-                } footer: {
-                    Text("These shape how Memora talks with you. They're never used to label or classify your memories.")
+                }
+                YouGroup(title: "Account") {
+                    if deps.auth.isPasswordUser {
+                        Button { changingPassword = true } label: {
+                            YouRow(icon: "key", title: "Change password")
+                        }
+                        YouDivider()
+                    }
+                    Button { confirmSignOut = true } label: {
+                        YouRow(icon: "rectangle.portrait.and.arrow.right", title: "Sign out", accessory: .none)
+                    }
+                    YouDivider()
+                    Button { confirmDelete = true } label: {
+                        YouRow(icon: "trash", title: "Delete account", accessory: .none, isDestructive: true)
+                    }
+                }
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.circle")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-
-            Section("Appearance") {
-                Picker("Appearance", selection: $appearance) {
-                    ForEach(AppearancePreference.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-                .pickerStyle(.segmented)
-            }
-
-            Section("Privacy") {
-                NavigationLink("How your data is used") { PrivacyInfoView() }
-                NavigationLink("User Agreement") { UserAgreementReadView() }
-            }
-
-            Section("Account") {
-                if deps.auth.isPasswordUser {
-                    Button("Change Password") { changingPassword = true }
-                }
-                Button("Sign Out") { confirmSignOut = true }
-                Button("Delete Account", role: .destructive) { confirmDelete = true }
-            }
-
-            if let errorMessage {
-                Section { Label(errorMessage, systemImage: "exclamationmark.circle").foregroundStyle(.red) }
-            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, Theme.screenMargin)
+            .padding(.bottom, 28)
         }
-        .scrollContentBackground(.hidden)
         .background(SkyBackground())
         .navigationTitle("You")
         .disabled(isDeleting)
@@ -125,7 +114,7 @@ struct YouView: View {
             if isDeleting {
                 ProgressView("Deleting your account…")
                     .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .glassSurface()
             }
         }
         .sheet(isPresented: $editingName) {
@@ -171,6 +160,92 @@ struct YouView: View {
         } message: {
             Text("This permanently deletes your conversations, memories, photos, Insights and account. It can't be undone.")
         }
+    }
+
+    // MARK: Pieces
+
+    /// Avatar with a glow ring, name, email, and the two profile actions.
+    private var profileCard: some View {
+        VStack(spacing: 10) {
+            AvatarView(photoId: profile?.avatarPhotoId, size: 96)
+                .overlay {
+                    if isUpdatingAvatar {
+                        ProgressView()
+                            .tint(.white)
+                            .frame(width: 96, height: 96)
+                            .background(.black.opacity(0.35), in: Circle())
+                    }
+                }
+                .padding(4)
+                .overlay(Circle().strokeBorder(
+                    AngularGradient(colors: [Theme.glow, Theme.rose, Theme.orbLilac, Theme.glow], center: .center),
+                    lineWidth: 3))
+                .shadow(color: Theme.glow.opacity(0.35), radius: 14)
+            VStack(spacing: 2) {
+                Text(profile?.displayName ?? "Your name")
+                    .font(.title2.weight(.heavy))
+                Text(deps.auth.currentUserEmail ?? "")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.inkSoft)
+            }
+            .multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                Button("Edit name") { editingName = true }
+                Button("Change photo") { showAvatarLibrary = true }
+                    .disabled(isUpdatingAvatar)
+            }
+            .buttonStyle(.memoraSoft)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(20)
+        .glassSurface(radius: Theme.heroRadius)
+        .shadow(color: Theme.accent.opacity(0.10), radius: 15, y: 10)
+    }
+
+    /// Current and longest streak (glow marks the streak).
+    private var streakTiles: some View {
+        HStack(spacing: 8) {
+            streakTile(value: session.effectiveStreak, label: "day streak", color: Theme.glowInk, icon: "flame.fill")
+            streakTile(value: profile?.longestStreak ?? 0, label: "longest streak", color: Theme.accent, icon: "trophy.fill")
+        }
+    }
+
+    private func streakTile(value: Int, label: String, color: Color, icon: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(value)").font(.title2.weight(.heavy).monospacedDigit()).foregroundStyle(color)
+                Text(label).font(.footnote.weight(.semibold)).foregroundStyle(Theme.inkSoft)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .memoraCard(radius: 22)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// System / Light / Dark as a frosted segmented bar (same look as the Insights periods).
+    private var appearancePicker: some View {
+        HStack(spacing: 4) {
+            ForEach(AppearancePreference.allCases) { option in
+                let selected = appearance == option.rawValue
+                Button { appearance = option.rawValue } label: {
+                    Text(option.title)
+                        .font(.subheadline.weight(selected ? .heavy : .bold))
+                        .foregroundStyle(selected ? Theme.onAccent : Theme.inkSoft)
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .background { if selected { Capsule().fill(Theme.accent) } }
+                        .contentShape(Capsule())
+                }
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Theme.plumTint.opacity(0.6), in: Capsule())
     }
 
     @discardableResult
@@ -377,3 +452,77 @@ struct PrivacyInfoView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+// MARK: - Grouped rows (Afterglow)
+
+/// A heading over a solid card of rows, with an optional footnote.
+private struct YouGroup<Content: View>: View {
+    let title: String
+    var footer: String? = nil
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(title: title).padding(.horizontal, 6)
+            VStack(spacing: 0) { content() }
+                .memoraCard()
+            if let footer {
+                Text(footer)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkSoft)
+                    .padding(.horizontal, 6)
+            }
+        }
+    }
+}
+
+/// Icon in a plum-tint tile, title, optional value, and a chevron (or menu arrows).
+private struct YouRow: View {
+    enum Accessory { case chevron, menu, none }
+
+    let icon: String
+    let title: String
+    var value: String? = nil
+    var accessory: Accessory = .chevron
+    var isDestructive = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isDestructive ? Color.red : Theme.plumInk)
+                .frame(width: 34, height: 34)
+                .background(isDestructive ? Color.red.opacity(0.12) : Theme.plumTint, in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isDestructive ? Color.red : Theme.ink)
+            Spacer(minLength: 8)
+            if let value {
+                Text(value)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.inkSoft)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            switch accessory {
+            case .chevron:
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.inkSoft)
+            case .menu:
+                Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.bold)).foregroundStyle(Theme.inkSoft)
+            case .none:
+                EmptyView()
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct YouDivider: View {
+    var body: some View {
+        Divider().overlay(Theme.plumTint).padding(.leading, 60)
+    }
+}
+
