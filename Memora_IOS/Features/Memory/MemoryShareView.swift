@@ -1,6 +1,7 @@
 //
 //  MemoryShareView.swift
-//  Memory Detail → "…" → Share as Image. Renders the memory as one picture card on device and
+//  Memory Detail → "…" → Share as Image. Renders the memory, with all its photos, as one picture card (with the user's
+//  picture, name and the time it's shared, unless switched off) on device and
 //  hands it to the iOS share sheet (Messages, Instagram, Save Image…). Nothing goes to the backend
 //  and no link is created. Change the card's look in MemoryShareCard only.
 //
@@ -10,21 +11,28 @@ import SwiftUI
 /// The picture that gets shared. Always rendered in light mode so it looks the same everywhere.
 struct MemoryShareCard: View {
     let memory: Memory
-    /// The memory's first photo, already loaded (ImageRenderer can't wait for async views).
-    let photo: UIImage?
+    /// The memory's photos in order, already loaded (ImageRenderer can't wait for async views).
+    let photos: [UIImage]
+    /// Who shared it; nil hides the header row.
+    var author: Author? = nil
+
+    struct Author {
+        let name: String
+        let avatar: UIImage?
+        /// When the card was made for sharing.
+        let sharedAt: Date
+    }
 
     static let width: CGFloat = 360
     static let bodyLines = 9
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let photo {
-                Image(uiImage: photo)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: Self.width - 32, height: (Self.width - 32) * 0.75)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .padding(.bottom, 18)
+            if let author {
+                authorRow(author).padding(.bottom, 14)
+            }
+            if !photos.isEmpty {
+                photoGrid.padding(.bottom, 18)
             }
             Text(memory.experienceDate.dateForDisplay().formatted(date: .long, time: .omitted))
                 .font(.subheadline.weight(.medium))
@@ -66,6 +74,69 @@ struct MemoryShareCard: View {
         .environment(\.colorScheme, .light)
     }
 
+    /// Avatar, name, and when it was shared ("Shared Nov 30, 2026, 8:00 PM").
+    private func authorRow(_ author: Author) -> some View {
+        HStack(spacing: 10) {
+            Group {
+                if let avatar = author.avatar {
+                    Image(uiImage: avatar).resizable().aspectRatio(contentMode: .fill)
+                } else {
+                    Image(systemName: "person.crop.circle.fill").resizable().foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 40, height: 40)
+            .clipShape(Circle())
+            VStack(alignment: .leading, spacing: 1) {
+                Text(author.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                Text("Shared " + author.sharedAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: Photos
+
+    static let gap: CGFloat = 4
+
+    /// Photos per row: 1 → [1], 2 → [2], 3 → [1, 2], 4 → [2, 2], 5 → [2, 3], 6 → [3, 3].
+    static func rows(for count: Int) -> [Int] {
+        switch count {
+        case 0: []
+        case 1: [1]
+        case 2: [2]
+        case 3: [1, 2]
+        case 4: [2, 2]
+        case 5: [2, 3]
+        default: [3, 3]
+        }
+    }
+
+    private var photoGrid: some View {
+        let inner = Self.width - 32
+        let rows = Self.rows(for: min(photos.count, 6))
+        let starts = rows.indices.map { rows.prefix($0).reduce(0, +) }
+        return VStack(spacing: Self.gap) {
+            ForEach(rows.indices, id: \.self) { r in
+                let n = rows[r]
+                let tileWidth = (inner - Self.gap * CGFloat(n - 1)) / CGFloat(n)
+                // A lone photo is 4:3 (half height above two more); two per row 0.85 of square; three square.
+                let height = n == 1 ? inner * (rows.count == 1 ? 0.75 : 0.5) : (n == 2 ? tileWidth * 0.85 : tileWidth)
+                HStack(spacing: Self.gap) {
+                    ForEach(0..<n, id: \.self) { i in
+                        Image(uiImage: photos[starts[r] + i])
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: tileWidth, height: height)
+                            .clipped()
+                    }
+                }
+            }
+        }
+        .frame(width: inner)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
     /// "Proud · Hopeful   #travel #family"
     private var labels: String {
         let emotions = memory.emotions.map(\.displayName).joined(separator: " · ")
@@ -83,8 +154,11 @@ struct MemoryShareView: View {
 
     let memory: Memory
 
-    @State private var photo: UIImage?
+    @State private var photos: [UIImage] = []
+    @State private var photosLoaded = false
     @State private var includePhoto = true
+    @State private var includeAuthor = true
+    @State private var avatar: UIImage?
     @State private var isLoadingPhoto = false
     @State private var rendered: UIImage?
 
@@ -108,9 +182,13 @@ struct MemoryShareView: View {
                     }
                     .frame(maxWidth: MemoryShareCard.width)
 
+                    Toggle(isOn: $includeAuthor) {
+                        Label("Show my name and picture", systemImage: "person.crop.circle")
+                    }
+                    .padding(.horizontal, 4)
                     if hasPhoto {
                         Toggle(isOn: $includePhoto) {
-                            Label("Include photo", systemImage: "photo")
+                            Label(memory.photoIds.count > 1 ? "Include photos" : "Include photo", systemImage: "photo")
                         }
                         .disabled(isLoadingPhoto)
                         .padding(.horizontal, 4)
@@ -139,22 +217,41 @@ struct MemoryShareView: View {
             }
             .task { await loadPhotoAndRender() }
             .onChange(of: includePhoto) { render() }
+            .onChange(of: includeAuthor) { render() }
         }
     }
 
     private func loadPhotoAndRender() async {
-        if hasPhoto, photo == nil, let uid = session.uid, let id = memory.photoIds.first {
+        if avatar == nil, let uid = session.uid {
+            avatar = try? await deps.photos.avatar(uid: uid, photoId: session.profile?.avatarPhotoId)
+        }
+        if hasPhoto, !photosLoaded, let uid = session.uid {
             isLoadingPhoto = true
-            // Full size for a sharp card; fall back to the thumbnail, then to no photo.
-            photo = try? await deps.photos.image(uid: uid, photoId: id, thumbnail: false)
-            if photo == nil { photo = try? await deps.photos.image(uid: uid, photoId: id, thumbnail: true) }
+            photos = await loadPhotos(uid: uid)
+            photosLoaded = true
             isLoadingPhoto = false
         }
         render()
     }
 
+    /// Every photo, in the memory's order. Full size for a sharp card; falls back to the thumbnail,
+    /// and skips a photo that can't be loaded.
+    private func loadPhotos(uid: String) async -> [UIImage] {
+        var images: [UIImage] = []
+        for id in memory.photoIds.prefix(StorageLimits.maxPhotosPerMemory) {
+            if let full = try? await deps.photos.image(uid: uid, photoId: id, thumbnail: false) {
+                images.append(full)
+            } else if let thumb = try? await deps.photos.image(uid: uid, photoId: id, thumbnail: true) {
+                images.append(thumb)
+            }
+        }
+        return images
+    }
+
     private func render() {
-        let card = MemoryShareCard(memory: memory, photo: includePhoto ? photo : nil)
+        let name = session.profile?.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let author = MemoryShareCard.Author(name: (name?.isEmpty == false ? name : nil) ?? "Memora user", avatar: avatar, sharedAt: Date())
+        let card = MemoryShareCard(memory: memory, photos: includePhoto ? photos : [], author: includeAuthor ? author : nil)
         let renderer = ImageRenderer(content: card)
         renderer.proposedSize = ProposedViewSize(width: MemoryShareCard.width, height: nil)
         renderer.scale = max(displayScale, 3) // ≈ 1080 px wide
