@@ -20,8 +20,8 @@ struct OnboardingView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(model.step.title).font(.title.bold())
-                        Text(model.step.subtitle).foregroundStyle(.secondary)
+                        Text(model.step.title).font(.title.weight(.heavy))
+                        Text(model.step.subtitle).foregroundStyle(Theme.inkSoft)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
@@ -34,6 +34,8 @@ struct OnboardingView: View {
             .scrollDismissesKeyboard(.interactively)
             footer
         }
+        .background(SkyBackground())
+        .tint(Theme.accent)
         .animation(.default, value: model.step)
         .onAppear {
             if model.displayName.isEmpty, let name = deps.auth.currentUserDisplayName {
@@ -81,21 +83,21 @@ struct OnboardingView: View {
             } label: {
                 ZStack {
                     Text(model.isLastStep ? "Finish" : "Continue").opacity(model.isSaving ? 0 : 1)
-                    if model.isSaving { ProgressView() }
+                    if model.isSaving { ProgressView().tint(Theme.onAccent) }
                 }
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .fontWeight(.semibold)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.memoraPrimary)
             .disabled(!model.canContinue)
 
             if model.isLastStep {
                 Button("Skip for now") { Task { await model.skipAboutYou(deps.profiles) } }
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Theme.plumInk)
                     .disabled(model.isSaving)
             }
         }
-        .padding(24)
-        .background(.bar)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
     }
 
     // MARK: Steps
@@ -109,7 +111,7 @@ struct OnboardingView: View {
                 .submitLabel(.continue)
                 .onSubmit { Task { await model.next(deps.profiles) } }
                 .padding(14)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
         case .goals:
             VStack(spacing: 10) {
                 ForEach(Goal.allCases, id: \.self) { goal in
@@ -144,11 +146,11 @@ struct OnboardingView: View {
             if model.gender == .selfDescribe {
                 TextField("Describe (optional)", text: $model.genderSelfDescription)
                     .padding(14)
-                    .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Current situation").font(.headline)
-                Text("Choose any that apply.").font(.footnote).foregroundStyle(.secondary)
+                Text("Choose any that apply.").font(.footnote).foregroundStyle(Theme.inkSoft)
                 FlowChips(options: Situation.allCases, label: { $0.displayName },
                           isSelected: { model.isSelected($0) }, toggle: { model.toggle($0) })
             }
@@ -184,22 +186,22 @@ struct ChoiceRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.body.weight(.medium)).foregroundStyle(.primary)
                     if let detail {
-                        Text(detail).font(.footnote).foregroundStyle(.secondary)
+                        Text(detail).font(.footnote).foregroundStyle(Theme.inkSoft)
                     }
                 }
                 Spacer()
                 Image(systemName: isSelected
                       ? (isMulti ? "checkmark.square.fill" : "largecircle.fill.circle")
                       : (isMulti ? "square" : "circle"))
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.inkSoft))
                     .font(.title3)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
             .overlay {
                 RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 2)
+                    .strokeBorder(isSelected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.clear), lineWidth: 2)
             }
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
@@ -246,9 +248,9 @@ struct FlowChips<Option: Hashable>: View {
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(selected ? AnyShapeStyle(Color.accentColor.opacity(0.2)) : AnyShapeStyle(Color(.tertiarySystemFill)),
+                        .background(selected ? AnyShapeStyle(Theme.plumTint) : AnyShapeStyle(Theme.card),
                                     in: Capsule())
-                        .overlay { Capsule().strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear)) }
+                        .overlay { Capsule().strokeBorder(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.clear)) }
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])

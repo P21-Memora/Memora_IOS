@@ -23,9 +23,9 @@ struct AvatarView: View {
                 Image(systemName: "person.crop.circle.fill")
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Theme.plumInk)
             } else {
-                Circle().fill(Color(.tertiarySystemFill))
+                Circle().fill(Theme.plumTint)
                 ProgressView()
             }
         }

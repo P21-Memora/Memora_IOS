@@ -25,13 +25,13 @@ struct StoragePhotoView: View {
             if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
             } else if failed {
-                Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary)
+                Image(systemName: "photo.badge.exclamationmark").foregroundStyle(Theme.inkSoft)
             } else {
                 ProgressView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.tertiarySystemFill))
+        .background(Theme.plumTint)
         .task(id: "\(photoId)-\(thumbnail)") {
             guard let uid = session.uid else { return }
             do {

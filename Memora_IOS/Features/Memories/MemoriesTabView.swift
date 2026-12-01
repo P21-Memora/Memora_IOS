@@ -61,7 +61,7 @@ struct MemoriesTabView: View {
             } description: {
                 Text(error)
             } actions: {
-                Button("Try Again") { Task { await reload() } }.buttonStyle(.borderedProminent)
+                Button("Try Again") { Task { await reload() } }.buttonStyle(.memoraSoft)
             }
         } else {
             ScrollView {

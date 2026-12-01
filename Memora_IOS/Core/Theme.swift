@@ -134,6 +134,8 @@ extension View {
 
 /// Full-width plum pill: Keep memory, Start writing.
 struct PrimaryPillButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline.weight(.heavy))
@@ -142,7 +144,7 @@ struct PrimaryPillButtonStyle: ButtonStyle {
             .padding(.horizontal, 20)
             .background(Theme.accent, in: Capsule())
             .shadow(color: Theme.accent.opacity(0.35), radius: 13, y: 10)
-            .opacity(configuration.isPressed ? 0.85 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
@@ -150,6 +152,8 @@ struct PrimaryPillButtonStyle: ButtonStyle {
 
 /// Secondary pill: Open conversation, Another prompt.
 struct SoftPillButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.callout.weight(.heavy))
@@ -157,7 +161,7 @@ struct SoftPillButtonStyle: ButtonStyle {
             .frame(minHeight: 48)
             .padding(.horizontal, 20)
             .background(Theme.plumTint, in: Capsule())
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
     }
 }
 

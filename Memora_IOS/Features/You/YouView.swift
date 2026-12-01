@@ -58,8 +58,8 @@ struct YouView: View {
                             }
                         }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(profile?.displayName ?? "Your name").font(.title3.bold())
-                        Text(deps.auth.currentUserEmail ?? "").font(.subheadline).foregroundStyle(.secondary)
+                        Text(profile?.displayName ?? "Your name").font(.title3.weight(.heavy))
+                        Text(deps.auth.currentUserEmail ?? "").font(.subheadline).foregroundStyle(Theme.inkSoft)
                     }
                 }
                 .padding(.vertical, 4)
@@ -117,6 +117,8 @@ struct YouView: View {
                 Section { Label(errorMessage, systemImage: "exclamationmark.circle").foregroundStyle(.red) }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(SkyBackground())
         .navigationTitle("You")
         .disabled(isDeleting)
         .overlay {
@@ -230,6 +232,8 @@ private struct EditNameSheet: View {
             Form {
                 TextField("Name", text: $name).textContentType(.givenName)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.mist)
             .navigationTitle("Name")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -262,7 +266,7 @@ private struct EditGoalsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 10) {
-                    Text("Choose up to \(SharedConstants.maxGoals).").foregroundStyle(.secondary)
+                    Text("Choose up to \(SharedConstants.maxGoals).").foregroundStyle(Theme.inkSoft)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(Goal.allCases, id: \.self) { goal in
                         let selected = goals.contains(goal)
@@ -274,6 +278,8 @@ private struct EditGoalsSheet: View {
                 }
                 .padding(20)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.mist)
             .navigationTitle("Goals")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -311,11 +317,13 @@ private struct ChangePasswordSheet: View {
                     SecureField("Confirm new password", text: $confirm).textContentType(.newPassword)
                 }
                 if !confirm.isEmpty && new != confirm {
-                    Text("Passwords don't match.").foregroundStyle(.secondary)
+                    Text("Passwords don't match.").foregroundStyle(Theme.inkSoft)
                 }
                 if let error { Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.red) }
                 if done { Label("Password updated.", systemImage: "checkmark.circle").foregroundStyle(.green) }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.mist)
             .navigationTitle("Change Password")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -363,6 +371,8 @@ struct PrivacyInfoView: View {
                 Text("You can edit or delete any memory, and delete your whole account from You → Delete Account. Deleting removes your conversations, memories, photos and Insights.")
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.mist)
         .navigationTitle("Privacy")
         .navigationBarTitleDisplayMode(.inline)
     }

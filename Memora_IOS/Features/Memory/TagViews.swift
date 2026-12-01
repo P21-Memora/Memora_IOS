@@ -66,7 +66,8 @@ struct TagEditorSection: View {
                             .font(.subheadline.weight(.medium))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(Color.accentColor.opacity(0.18), in: Capsule())
+                            .foregroundStyle(Theme.plumInk)
+                            .background(Theme.plumTint, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Remove tag \(tag)")
@@ -76,7 +77,7 @@ struct TagEditorSection: View {
             }
             if model.canAddTag {
                 HStack {
-                    Text("#").foregroundStyle(.secondary)
+                    Text("#").foregroundStyle(Theme.inkSoft)
                     TextField("Add a tag", text: $model.newTag)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -88,10 +89,10 @@ struct TagEditorSection: View {
                 let suggestions = model.suggestedTags
                 if !model.tagFilter.isEmpty && suggestions.isEmpty {
                     Text("No matching tags. Tap Add to create \(MemoryTag.display(model.tagFilter)).")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Theme.inkSoft)
                 } else if !suggestions.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(model.tagFilter.isEmpty ? "Your tags" : "Matching tags").font(.caption).foregroundStyle(.secondary)
+                        Text(model.tagFilter.isEmpty ? "Your tags" : "Matching tags").font(.caption).foregroundStyle(Theme.inkSoft)
                         FlowLayout {
                             ForEach(suggestions) { t in
                                 Button { model.addTag(t.tag) } label: {
@@ -99,7 +100,9 @@ struct TagEditorSection: View {
                                         .font(.subheadline)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 6)
-                                        .background(Color(.tertiarySystemFill), in: Capsule())
+                                        .foregroundStyle(Theme.plumInk)
+                                        .background(Theme.card, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(Theme.plumTint, lineWidth: 1))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Add tag \(t.tag)")

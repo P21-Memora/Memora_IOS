@@ -56,7 +56,7 @@ struct LoginView: View {
                 } label: {
                     AuthButtonLabel(title: "Log In", isWorking: model.isWorking)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.memoraPrimary)
                 .disabled(!model.canLogIn)
 
                 if deps.auth.supportsGoogleSignIn {
@@ -75,6 +75,7 @@ struct LoginView: View {
             .padding(24)
         }
         .scrollDismissesKeyboard(.interactively)
+        .background(SkyBackground())
         .toolbar(.hidden, for: .navigationBar)
     }
 }
@@ -104,7 +105,7 @@ struct RegisterView: View {
                     if let hint = model.registerHint {
                         Text(hint)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.inkSoft)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -116,7 +117,7 @@ struct RegisterView: View {
                 } label: {
                     AuthButtonLabel(title: "Create Account", isWorking: model.isWorking)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.memoraPrimary)
                 .disabled(!model.canRegister)
 
                 if deps.auth.supportsGoogleSignIn {
@@ -127,6 +128,7 @@ struct RegisterView: View {
             .padding(24)
         }
         .scrollDismissesKeyboard(.interactively)
+        .background(SkyBackground())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -140,13 +142,10 @@ private struct AuthHeader: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 44))
-                .foregroundStyle(.tint)
+            MemoraOrb(size: 64)
                 .padding(.bottom, 8)
-                .accessibilityHidden(true)
-            Text(title).font(.largeTitle.bold())
-            Text(subtitle).font(.body).foregroundStyle(.secondary)
+            Text(title).font(.largeTitle.weight(.heavy))
+            Text(subtitle).font(.body).foregroundStyle(Theme.inkSoft)
         }
         .multilineTextAlignment(.center)
         .padding(.top, 32)
@@ -166,7 +165,7 @@ private struct AuthMessages: View {
         } else if let info {
             Label(info, systemImage: "checkmark.circle")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.inkSoft)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -179,10 +178,9 @@ private struct AuthButtonLabel: View {
     var body: some View {
         ZStack {
             Text(title).opacity(isWorking ? 0 : 1)
-            if isWorking { ProgressView() }
+            if isWorking { ProgressView().tint(Theme.onAccent) }
         }
-        .frame(maxWidth: .infinity, minHeight: 32)
-        .fontWeight(.semibold)
+        .frame(maxWidth: .infinity)
         .accessibilityLabel(isWorking ? "\(title), working" : title)
     }
 }
@@ -190,9 +188,9 @@ private struct AuthButtonLabel: View {
 private struct OrDivider: View {
     var body: some View {
         HStack {
-            Rectangle().frame(height: 1).foregroundStyle(.quaternary)
-            Text("or").font(.footnote).foregroundStyle(.secondary)
-            Rectangle().frame(height: 1).foregroundStyle(.quaternary)
+            Rectangle().frame(height: 1).foregroundStyle(Theme.inkSoft.opacity(0.25))
+            Text("or").font(.footnote.weight(.semibold)).foregroundStyle(Theme.inkSoft)
+            Rectangle().frame(height: 1).foregroundStyle(Theme.inkSoft.opacity(0.25))
         }
         .accessibilityHidden(true)
     }
@@ -205,10 +203,9 @@ private struct GoogleButton: View {
     var body: some View {
         Button(action: action) {
             Label("Continue with Google", systemImage: "g.circle.fill")
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.memoraSoft)
         .disabled(isWorking)
     }
 }
@@ -216,6 +213,6 @@ private struct GoogleButton: View {
 private extension View {
     func authField() -> some View {
         padding(14)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
     }
 }

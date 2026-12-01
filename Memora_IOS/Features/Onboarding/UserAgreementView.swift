@@ -12,8 +12,8 @@ struct UserAgreementText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(UserAgreement.title).font(.title2.bold())
-                Text(UserAgreement.effectiveDate).font(.subheadline).foregroundStyle(.secondary)
+                Text(UserAgreement.title).font(.title2.weight(.heavy))
+                Text(UserAgreement.effectiveDate).font(.subheadline).foregroundStyle(Theme.inkSoft)
             }
             ForEach(UserAgreement.sections) { section in
                 VStack(alignment: .leading, spacing: 6) {
@@ -49,7 +49,7 @@ struct UserAgreementView: View {
                             .font(.subheadline)
                             .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                            .background(Theme.plumTint, in: RoundedRectangle(cornerRadius: 16))
                     }
                     UserAgreementText()
                 }
@@ -66,18 +66,18 @@ struct UserAgreementView: View {
                 }
                 Button { Task { await accept() } } label: {
                     ZStack {
-                        if isSaving { ProgressView().tint(.white) } else { Text("Agree and Continue").font(.headline) }
+                        if isSaving { ProgressView().tint(Theme.onAccent) } else { Text("Agree and Continue") }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 50)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.memoraPrimary)
                 .disabled(!agreed || isSaving)
                 Button("Sign Out", role: .destructive) { session.signOut() }
                     .font(.subheadline)
             }
             .padding(20)
-            .background(.bar)
+            .background(.ultraThinMaterial)
         }
+        .background(SkyBackground())
     }
 
     private func accept() async {
@@ -100,7 +100,7 @@ private struct CheckboxToggleStyle: ToggleStyle {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
                     .font(.title3)
-                    .foregroundStyle(configuration.isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(configuration.isOn ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.inkSoft))
                 configuration.label
                     .multilineTextAlignment(.leading)
                     .foregroundStyle(.primary)
@@ -123,12 +123,13 @@ struct UserAgreementReadView: View {
                     Label("You accepted this agreement on \(at.formatted(date: .long, time: .omitted)).",
                           systemImage: "checkmark.seal")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.inkSoft)
                 }
                 UserAgreementText()
             }
             .padding(20)
         }
+        .background(Theme.mist)
         .navigationTitle("User Agreement")
         .navigationBarTitleDisplayMode(.inline)
     }

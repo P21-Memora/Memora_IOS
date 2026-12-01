@@ -35,42 +35,42 @@ struct MemoryShareCard: View {
                 photoGrid.padding(.bottom, 18)
             }
             Text(memory.experienceDate.dateForDisplay().formatted(date: .long, time: .omitted))
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.inkSoft)
             Text(memory.title)
-                .font(.title2.weight(.semibold))
-                .fontDesign(.serif)
-                .foregroundStyle(.primary)
+                .font(.title2.weight(.heavy))
+                .foregroundStyle(Theme.ink)
                 .padding(.top, 4)
             Text(memory.body)
                 .font(.body)
                 .lineSpacing(3)
-                .foregroundStyle(Color.primary.opacity(0.85))
+                .foregroundStyle(Theme.ink)
                 .lineLimit(Self.bodyLines)
                 .padding(.top, 10)
             if !labels.isEmpty {
                 Text(labels)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Color.accentColor)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Theme.plumInk)
                     .lineLimit(2)
                     .padding(.top, 14)
             }
             HStack(spacing: 6) {
-                Image(systemName: "book.closed.fill")
+                MemoraOrb(size: 14)
                 Text("Memora")
             }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(.caption.weight(.heavy))
+            .foregroundStyle(Theme.inkSoft)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.top, 18)
         }
         .padding(16)
         .frame(width: Self.width, alignment: .leading)
         .background(
-            LinearGradient(colors: [Color.accentColor.opacity(0.10), Color.white],
+            // The Afterglow sky, always in its light colours (the card is rendered in light mode).
+            LinearGradient(stops: [.init(color: Theme.skyTop, location: 0), .init(color: Theme.skyMid, location: 0.3),
+                                   .init(color: Theme.mist, location: 0.7)],
                            startPoint: .top, endPoint: .bottom)
         )
-        .background(Color.white)
         .environment(\.colorScheme, .light)
     }
 
@@ -81,15 +81,15 @@ struct MemoryShareCard: View {
                 if let avatar = author.avatar {
                     Image(uiImage: avatar).resizable().aspectRatio(contentMode: .fill)
                 } else {
-                    Image(systemName: "person.crop.circle.fill").resizable().foregroundStyle(.secondary)
+                    Image(systemName: "person.crop.circle.fill").resizable().foregroundStyle(Theme.inkSoft)
                 }
             }
             .frame(width: 40, height: 40)
             .clipShape(Circle())
             VStack(alignment: .leading, spacing: 1) {
-                Text(author.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                Text(author.name).font(.subheadline.weight(.heavy)).foregroundStyle(Theme.ink).lineLimit(1)
                 Text("Shared " + author.sharedAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).foregroundStyle(Theme.inkSoft).lineLimit(1)
             }
             Spacer(minLength: 0)
         }
@@ -195,7 +195,7 @@ struct MemoryShareView: View {
                     }
                     Text("Only this picture is shared. Memora doesn't create a link or keep a copy.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.inkSoft)
                         .multilineTextAlignment(.center)
                 }
                 .padding(20)

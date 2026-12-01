@@ -1,6 +1,7 @@
 //
 //  CalendarView.swift
 //  Calendar tab: month grid of kept memories, month stats, and the selected day's memories.
+//  Afterglow: sky background, the grid on a solid card, days with kept memories in the glow tint.
 //
 
 import SwiftUI
@@ -31,20 +32,23 @@ struct CalendarView: View {
                     stats
                 }
                 .padding(16)
-                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 24))
+                .memoraCard(radius: 26)
 
                 if model.filter.isActive {
                     HStack {
                         Label(model.filter.summary, systemImage: "line.3.horizontal.decrease.circle.fill")
-                            .font(.footnote)
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(Theme.plumInk)
                         Spacer()
-                        Button("Clear") { model.filter = CalendarFilter() }.font(.footnote)
+                        Button("Clear") { model.filter = CalendarFilter() }.font(.footnote.weight(.heavy))
                     }
                 }
                 daySection
             }
-            .padding(16)
+            .padding(.horizontal, Theme.screenMargin)
+            .padding(.bottom, 24)
         }
+        .background(SkyBackground())
         .navigationTitle("Calendar")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -80,18 +84,18 @@ struct CalendarView: View {
     private var monthHeader: some View {
         HStack {
             Button { model.showPreviousMonth() } label: {
-                Image(systemName: "chevron.left").font(.title3.weight(.semibold))
+                Image(systemName: "chevron.left").font(.title3.weight(.bold)).foregroundStyle(Theme.plumInk)
             }
             .accessibilityLabel("Previous month")
             Spacer()
             Button { model.showToday() } label: {
-                Text(model.monthTitle).font(.headline)
+                Text(model.monthTitle).font(.headline.weight(.heavy)).foregroundStyle(Theme.ink)
             }
             .accessibilityLabel("\(model.monthTitle)")
             .accessibilityHint("Goes to today")
             Spacer()
             Button { model.showNextMonth() } label: {
-                Image(systemName: "chevron.right").font(.title3.weight(.semibold))
+                Image(systemName: "chevron.right").font(.title3.weight(.bold)).foregroundStyle(Theme.plumInk)
             }
             .accessibilityLabel("Next month")
         }
@@ -107,8 +111,8 @@ struct CalendarView: View {
             HStack(spacing: 4) {
                 ForEach(Array(model.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.heavy))
+                        .foregroundStyle(Theme.inkSoft)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -164,15 +168,17 @@ struct CalendarView: View {
     private var daySection: some View {
         HStack(spacing: 8) {
             Text(model.selected.dateForDisplay().formatted(.dateTime.month(.abbreviated).day()))
-                .font(.title3.bold())
+                .font(.title3.weight(.heavy))
             Text(model.selected.dateForDisplay().formatted(.dateTime.weekday(.abbreviated)))
-                .foregroundStyle(.secondary)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.inkSoft)
             if model.isSelectedToday {
                 Text("Today")
-                    .font(.caption.bold())
+                    .font(.caption.weight(.heavy))
+                    .foregroundStyle(Theme.plumInk)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Color.accentColor.opacity(0.2), in: Capsule())
+                    .background(Theme.plumTint, in: Capsule())
             }
         }
         .accessibilityElement(children: .combine)
@@ -180,8 +186,8 @@ struct CalendarView: View {
 
         if let error = model.loadError, model.memories.isEmpty {
             VStack(spacing: 10) {
-                Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(.secondary)
-                Button("Try Again") { Task { await load() } }.buttonStyle(.bordered)
+                Label(error, systemImage: "wifi.exclamationmark").foregroundStyle(Theme.inkSoft)
+                Button("Try Again") { Task { await load() } }.buttonStyle(.memoraSoft)
             }
             .frame(maxWidth: .infinity)
             .padding(24)
@@ -212,7 +218,8 @@ struct CalendarView: View {
             Text(model.canWriteForSelected
                  ? (model.filter.isActive ? "No memories on this day match the filter." : "This day is quiet, no memories yet.")
                  : "This day hasn't happened yet.")
-                .foregroundStyle(.secondary)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center)
             if model.canWriteForSelected {
                 writeButton(title: "Write for this day", prominent: true)
@@ -221,7 +228,7 @@ struct CalendarView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .padding(.horizontal, 16)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
+        .memoraCard()
     }
 
     @ViewBuilder
@@ -231,20 +238,16 @@ struct CalendarView: View {
         } label: {
             ZStack {
                 Text(title).opacity(model.isStarting ? 0 : 1)
-                if model.isStarting { ProgressView() }
+                if model.isStarting { ProgressView().tint(prominent ? Theme.onAccent : Theme.plumInk) }
             }
-            .fontWeight(.semibold)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 32)
         }
-        .buttonBorderShape(.capsule)
         .disabled(model.isStarting)
         .accessibilityHint("Starts a conversation. The memory will be dated \(model.selected.dateForDisplay().formatted(date: .long, time: .omitted)).")
 
         if prominent {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(.memoraPrimary)
         } else {
-            button.buttonStyle(.bordered)
+            button.buttonStyle(.memoraSoft)
         }
     }
 }
@@ -261,17 +264,18 @@ private struct DayCellView: View {
     var body: some View {
         Button(action: action) {
             Text("\(cell.date.day)")
-                .font(.body.weight(isToday ? .bold : .regular))
-                .foregroundStyle(cell.isInMonth ? Color.primary : Color.secondary.opacity(0.5))
+                .font(.body.weight(isToday || count > 0 ? .heavy : .medium))
+                .foregroundStyle(textColor)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background {
+                    // Glow marks days with kept memories (Afterglow).
                     if count > 0 {
-                        RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.22))
+                        RoundedRectangle(cornerRadius: 12).fill(Theme.glowTint)
                     }
                 }
                 .overlay {
                     if isSelected {
-                        RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 2)
+                        RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.accent, lineWidth: 2)
                     }
                 }
                 .contentShape(Rectangle())
@@ -279,6 +283,13 @@ private struct DayCellView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var textColor: Color {
+        if !cell.isInMonth { return Theme.inkSoft.opacity(0.5) }
+        if count > 0 { return Theme.glowInk }
+        if isToday { return Theme.plumInk }
+        return Theme.ink
     }
 
     private var accessibilityText: String {
@@ -296,8 +307,8 @@ private struct StatItem: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).foregroundStyle(.tint)
-            Text(value).font(.subheadline.bold().monospacedDigit())
+            Image(systemName: icon).foregroundStyle(icon == "flame" ? Theme.glowInk : Theme.plumInk)
+            Text(value).font(.subheadline.weight(.heavy).monospacedDigit())
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -327,6 +338,8 @@ struct CalendarFilterSheet: View {
                     Button("Clear Filters", role: .destructive) { filter = CalendarFilter() }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.mist)
             .navigationTitle("Filter")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

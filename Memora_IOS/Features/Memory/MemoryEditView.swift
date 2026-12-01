@@ -205,7 +205,7 @@ struct MemoryEditView: View {
                             Task { if let uid = session.uid { await model.addPhoto(image, repo: deps.photos, uid: uid) } }
                         }
                         Text(model.photoSlotsLeft > 0 ? "Add photos" : "Photo limit reached")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.inkSoft)
                     }
                 } header: {
                     Text("Photos")
@@ -229,6 +229,8 @@ struct MemoryEditView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.mist)
             .navigationTitle("Edit Memory")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
