@@ -34,15 +34,17 @@ struct ContentView: View {
     }
 }
 
+/// Shown while auth and the profile load. Matches the system launch screen (Info.plist
+/// UILaunchScreen: the LaunchLogo image centred on Mist), so the hand-off is seamless.
 struct LaunchView: View {
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 48))
-                .foregroundStyle(.tint)
-            ProgressView()
+        ZStack {
+            Theme.mist
+            Image("LaunchLogo")
         }
+        // Centre on the whole screen, as the system launch screen does (not the safe area).
+        .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading Memora")
+        .accessibilityLabel("Memora is loading")
     }
 }

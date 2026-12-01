@@ -13,6 +13,15 @@
 			</array>
 		</dict>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Mist</string>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<false/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Memora uses the camera so you can add photos to your conversations and memories.</string>
 </dict>
