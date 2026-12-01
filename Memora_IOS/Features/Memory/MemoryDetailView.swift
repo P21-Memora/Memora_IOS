@@ -81,29 +81,36 @@ struct MemoryDetailView: View {
             if model.isLoading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let memory = model.memory, memory.status == .saved {
+                let hasCover = !memory.photoIds.isEmpty
                 ScrollView {
-                    MemoryCoverPhoto(photoIds: memory.photoIds)
-                    VStack(alignment: .leading, spacing: 24) {
-                        if let error = model.errorMessage {
-                            Label(error, systemImage: "exclamationmark.circle")
-                                .font(.footnote).foregroundStyle(.red)
-                        }
-                        MemoryContentView(memory: memory)
+                    VStack(spacing: 12) {
+                        // Afterglow: the cover runs under the bar and fades into the page; the card overlaps it.
+                        MemoryCoverPhoto(photoIds: memory.photoIds, height: 360, fadesInto: Theme.mist)
+                        keptCard(memory)
+                            .padding(.top, hasCover ? -110 : 8)
                         Button {
                             openChat = ChatTarget(id: memory.sourceConversationId)
                         } label: {
-                            Label("Open Conversation", systemImage: "bubble.left.and.bubble.right")
-                                .frame(maxWidth: .infinity)
+                            Label("Open conversation", systemImage: "bubble.left")
+                                .font(.callout.weight(.heavy))
+                                .foregroundStyle(Theme.plumInk)
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                                .glassSurface(radius: 25)
                         }
-                        .buttonStyle(.bordered)
-                        if let saved = memory.savedAt {
-                            Text("Kept \(saved.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        .buttonStyle(.plain)
+                        if let error = model.errorMessage {
+                            Label(error, systemImage: "exclamationmark.circle")
+                                .font(.footnote.weight(.semibold)).foregroundStyle(.red)
                         }
                     }
-                    .padding(20)
+                    .padding(.horizontal, hasCover ? 0 : 16)
+                    .padding(.bottom, 24)
                 }
+                .ignoresSafeArea(edges: hasCover ? .top : [])
+                .background {
+                    if hasCover { Theme.mist.ignoresSafeArea() } else { SkyBackground() }
+                }
+                .toolbarBackground(.hidden, for: .navigationBar)
             } else {
                 ContentUnavailableView("Memory not found", systemImage: "book.closed",
                                        description: Text("It may have been deleted."))
@@ -117,7 +124,7 @@ struct MemoryDetailView: View {
                         Task { if await model.toggleFavorite(deps.memories) { session.archiveChanged() } }
                     } label: {
                         Image(systemName: model.isFavorite ? "heart.fill" : "heart")
-                            .foregroundStyle(model.isFavorite ? Color.pink : Color.primary)
+                            .foregroundStyle(model.isFavorite ? Theme.glow : Theme.ink)
                     }
                     .accessibilityLabel(model.isFavorite ? "Remove from favorites" : "Add to favorites")
                     Menu {
@@ -127,7 +134,7 @@ struct MemoryDetailView: View {
                             Label("Delete", systemImage: "trash")
                         }
                     } label: {
-                        Image(systemName: "ellipsis.circle")
+                        Image(systemName: "ellipsis").foregroundStyle(Theme.ink)
                     }
                     .accessibilityLabel("More actions")
                 }
@@ -137,7 +144,7 @@ struct MemoryDetailView: View {
             if model.isDeleting {
                 ProgressView("Deleting…")
                     .padding(24)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .glassSurface()
             }
         }
         .task {
@@ -172,5 +179,35 @@ struct MemoryDetailView: View {
                     .environment(session)
             }
         }
+    }
+
+    /// The kept memory on a near-white card: full date and the glowing "Kept" badge, then the content.
+    private func keptCard(_ memory: Memory) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                Text(memory.experienceDate.dateForDisplay().formatted(date: .complete, time: .omitted))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                if let saved = memory.savedAt {
+                    KeptBadge(text: keptText(saved))
+                }
+            }
+            MemoryContentView(memory: memory, showsDate: false)
+        }
+        .padding(20)
+        .background(Theme.card.opacity(0.9), in: RoundedRectangle(cornerRadius: Theme.heroRadius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.heroRadius).strokeBorder(Theme.card, lineWidth: 1))
+        .shadow(color: Theme.accent.opacity(0.14), radius: 20, y: 14)
+        .padding(.horizontal, 16)
+    }
+
+    /// "Kept 9:42 PM" today, otherwise "Kept Nov 21".
+    private func keptText(_ date: Date) -> String {
+        Calendar.current.isDateInToday(date)
+            ? "Kept " + date.formatted(date: .omitted, time: .shortened)
+            : "Kept " + date.formatted(.dateTime.month(.abbreviated).day())
     }
 }
