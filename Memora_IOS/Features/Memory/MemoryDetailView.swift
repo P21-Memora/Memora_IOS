@@ -82,6 +82,7 @@ struct MemoryDetailView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let memory = model.memory, memory.status == .saved {
                 ScrollView {
+                    MemoryCoverPhoto(photoIds: memory.photoIds)
                     VStack(alignment: .leading, spacing: 24) {
                         if let error = model.errorMessage {
                             Label(error, systemImage: "exclamationmark.circle")

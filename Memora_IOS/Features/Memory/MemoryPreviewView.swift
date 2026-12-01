@@ -191,6 +191,7 @@ struct MemoryPreviewView: View {
     private func content(_ memory: Memory) -> some View {
         VStack(spacing: 0) {
             ScrollView {
+                MemoryCoverPhoto(photoIds: memory.photoIds)
                 VStack(alignment: .leading, spacing: 16) {
                     if model.isStale {
                         Banner(
