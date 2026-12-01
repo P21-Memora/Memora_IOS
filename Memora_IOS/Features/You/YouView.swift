@@ -102,6 +102,7 @@ struct YouView: View {
 
             Section("Privacy") {
                 NavigationLink("How your data is used") { PrivacyInfoView() }
+                NavigationLink("User Agreement") { UserAgreementReadView() }
             }
 
             Section("Account") {
@@ -346,7 +347,7 @@ struct PrivacyInfoView: View {
     var body: some View {
         List {
             Section("What Memora stores") {
-                Text("Your conversations, the memories you keep, their photos and your monthly Insights — stored in your private account. Only you can read them.")
+                Text("Your conversations, the memories you keep, their photos and your Insights — stored in your account on Google Firebase. Other users can't see them. They aren't end-to-end encrypted: the Memora team can access them from the server side to run and fix the service (see the User Agreement).")
             }
             Section("How AI is used") {
                 Text("To reply in chat, draft a memory, or write Insights, Memora sends the relevant conversation or kept memories to OpenAI from our server. Your email and account details are never sent, and requests are made with OpenAI's response storage turned off.")

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Root router (item 13): launching → auth → onboarding → main tabs.
+/// Root router (item 13): launching → auth → User Agreement → onboarding → main tabs.
 struct ContentView: View {
     @Environment(AppSession.self) private var session
 
@@ -11,6 +11,8 @@ struct ContentView: View {
                 LaunchView()
             case .signedOut:
                 AuthFlowView()
+            case .agreement:
+                UserAgreementView()
             case .onboarding:
                 OnboardingView(profile: session.profile)
             case .main:

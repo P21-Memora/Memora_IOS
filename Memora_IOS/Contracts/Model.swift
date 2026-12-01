@@ -65,6 +65,9 @@ nonisolated struct UserProfile: Codable, Hashable, Sendable {
     let currentStreak: Int
     let longestStreak: Int
     let lastReflectionDate: CalendarDate?
+    /// UserAgreement.version the user accepted; nil = not yet (also missing on older profiles).
+    let acceptedAgreementVersion: String?
+    let agreementAcceptedAt: Date?
     let createdAt: Date
     let updatedAt: Date
 }

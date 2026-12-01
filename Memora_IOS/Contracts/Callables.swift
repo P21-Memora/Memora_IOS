@@ -72,6 +72,8 @@ nonisolated struct UpdateProfileRequest: Codable, Hashable, Sendable {
     var responseStyle: ResponseStyle? = nil
     var demographics: DemographicsInput? = nil
     var onboardingStep: Int? = nil
+    /// Accept the User Agreement: always UserAgreement.version.
+    var acceptedAgreementVersion: String? = nil
 }
 
 // MARK: - B. Conversation

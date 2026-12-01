@@ -11,7 +11,8 @@ final class AppSession {
     enum Route: Equatable {
         case launching      // waiting for auth or the first profile snapshot
         case signedOut
-        case onboarding     // no profile yet, or onboarding not completed
+        case agreement      // the current User Agreement isn't accepted yet (new or updated)
+        case onboarding     // onboarding not completed
         case main
         case profileError
     }
@@ -78,6 +79,12 @@ final class AppSession {
         return last == CalendarDate.today(in: TimeZone(identifier: p.timezone) ?? .current)
     }
 
+    /// Agreement first (new users and anyone on an older version), then onboarding, then the app.
+    static func route(for profile: UserProfile?) -> Route {
+        guard let profile, profile.acceptedAgreementVersion == UserAgreement.version else { return .agreement }
+        return profile.onboardingState == .completed ? .main : .onboarding
+    }
+
     private func listenToProfile(uid: String) {
         let stream = deps.profiles.profileStream(uid: uid)
         profileTask = Task { [weak self] in
@@ -85,7 +92,7 @@ final class AppSession {
                 for try await profile in stream {
                     guard let self, !Task.isCancelled else { return }
                     self.profile = profile
-                    self.route = profile?.onboardingState == .completed ? .main : .onboarding
+                    self.route = Self.route(for: profile)
                 }
             } catch {
                 guard let self, !Task.isCancelled else { return }
