@@ -49,22 +49,6 @@ nonisolated enum ResponseStyle: String, Codable, CaseIterable, Sendable {
     case gentleSupportive, thoughtfulCurious, briefDirect
 }
 
-nonisolated enum AgeRange: String, Codable, CaseIterable, Sendable {
-    case age18to24, age25to34, age35to44, age45to54, age55to64, age65plus, preferNotToSay
-}
-
-nonisolated enum Gender: String, Codable, CaseIterable, Sendable {
-    case woman, man, nonBinary, selfDescribe, preferNotToSay
-}
-
-nonisolated enum Situation: String, Codable, CaseIterable, Sendable {
-    case studying, working, selfEmployed, lookingForWork, caregiving, retired, other
-}
-
-nonisolated enum RelationshipStatus: String, Codable, CaseIterable, Sendable {
-    case single, inRelationship, marriedOrPartnered, other, preferNotToSay
-}
-
 // MARK: - Backend state (read-only on client)
 
 nonisolated enum OperationType: String, Codable, CaseIterable, Sendable {

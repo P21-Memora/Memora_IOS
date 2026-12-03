@@ -17,31 +17,12 @@ nonisolated enum TextLimits {
     static let memoryReflectionMaxChars = 300
     static let followUpQuestionMaxChars = 160
     static let displayNameMaxChars = 50
-    static let genderSelfDescriptionMaxChars = 40
 }
 
 /// New idempotency key. Create ONE per user action and reuse it for retries of that action.
 nonisolated func newRequestId() -> String { UUID().uuidString.lowercased() }
 
 // MARK: - Shared
-
-nonisolated struct DemographicsInput: Codable, Hashable, Sendable {
-    var ageRange: AgeRange?
-    var gender: Gender?
-    var genderSelfDescription: String?
-    var situations: [Situation]
-    var relationshipStatus: RelationshipStatus?
-
-    /// Demographics are always sent whole, so nil values must be encoded as null, not omitted.
-    func encode(to encoder: Encoder) throws {
-        var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(ageRange, forKey: .ageRange)
-        try c.encode(gender, forKey: .gender)
-        try c.encode(genderSelfDescription, forKey: .genderSelfDescription)
-        try c.encode(situations.canonical, forKey: .situations)
-        try c.encode(relationshipStatus, forKey: .relationshipStatus)
-    }
-}
 
 nonisolated struct MemoryPatch: Codable, Hashable, Sendable {
     var title: String? = nil
@@ -64,7 +45,6 @@ nonisolated struct OkResponse: Codable, Hashable, Sendable {
 nonisolated struct CompleteOnboardingRequest: Codable, Hashable, Sendable {
     var goals: [Goal]
     var responseStyle: ResponseStyle
-    var demographics: DemographicsInput
     var timezone: String
 }
 
@@ -74,7 +54,6 @@ nonisolated struct UpdateProfileRequest: Codable, Hashable, Sendable {
     var timezone: String? = nil
     var goals: [Goal]? = nil
     var responseStyle: ResponseStyle? = nil
-    var demographics: DemographicsInput? = nil
     var onboardingStep: Int? = nil
     /// Accept the User Agreement: always UserAgreement.version.
     var acceptedAgreementVersion: String? = nil

@@ -42,14 +42,6 @@ nonisolated struct EvidencedText: Codable, Hashable, Sendable {
 
 // MARK: - users/{uid}
 
-nonisolated struct UserDemographics: Codable, Hashable, Sendable {
-    let ageRange: AgeRange?
-    let gender: Gender?
-    let genderSelfDescription: String?
-    let situations: [Situation]
-    let relationshipStatus: RelationshipStatus?
-}
-
 nonisolated struct UserProfile: Codable, Hashable, Sendable {
     let schemaVersion: Int
     let displayName: String?
@@ -57,7 +49,6 @@ nonisolated struct UserProfile: Codable, Hashable, Sendable {
     let timezone: String
     let goals: [Goal]
     let responseStyle: ResponseStyle
-    let demographics: UserDemographics
     let onboardingState: OnboardingState
     let onboardingStep: Int
     let profileVersion: Int

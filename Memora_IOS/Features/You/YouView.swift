@@ -437,7 +437,7 @@ struct PrivacyInfoView: View {
                 Text("Insights use only memories you chose to keep. Counts are calculated by the app, not the AI.")
             }
             Section("What Memora doesn't do") {
-                Text("Memora doesn't diagnose, score your mood, or assess your mental health. Your profile answers only shape the tone of conversations.")
+                Text("Memora doesn't diagnose, score your mood, or assess your mental health. Your goals and response style only shape how Memora talks with you and what it asks about. Memora doesn't ask for your age, gender or other personal details.")
             }
             Section("Photos") {
                 Text("Photos are resized on your phone and location data is removed before upload. They're never shared through public links.")

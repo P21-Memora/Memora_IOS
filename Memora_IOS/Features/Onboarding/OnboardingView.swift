@@ -88,13 +88,6 @@ struct OnboardingView: View {
             }
             .buttonStyle(.memoraPrimary)
             .disabled(!model.canContinue)
-
-            if model.isLastStep {
-                Button("Skip for now") { Task { await model.skipAboutYou(deps.profiles) } }
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(Theme.plumInk)
-                    .disabled(model.isSaving)
-            }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
@@ -134,30 +127,9 @@ struct OnboardingView: View {
                     ) { model.responseStyle = style }
                 }
             }
-        case .aboutYou:
-            aboutYou
         }
     }
 
-    private var aboutYou: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            OptionalPicker(title: "Age range", selection: $model.ageRange, options: AgeRange.allCases) { $0.displayName }
-            OptionalPicker(title: "Gender", selection: $model.gender, options: Gender.allCases) { $0.displayName }
-            if model.gender == .selfDescribe {
-                TextField("Describe (optional)", text: $model.genderSelfDescription)
-                    .padding(14)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Current situation").font(.headline)
-                Text("Choose any that apply.").font(.footnote).foregroundStyle(Theme.inkSoft)
-                FlowChips(options: Situation.allCases, label: { $0.displayName },
-                          isSelected: { model.isSelected($0) }, toggle: { model.toggle($0) })
-            }
-            OptionalPicker(title: "Relationship status", selection: $model.relationshipStatus,
-                           options: RelationshipStatus.allCases) { $0.displayName }
-        }
-    }
 }
 
 // MARK: - Reusable pieces
@@ -209,27 +181,6 @@ struct ChoiceRow: View {
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.5)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-struct OptionalPicker<Option: Hashable>: View {
-    let title: String
-    @Binding var selection: Option?
-    let options: [Option]
-    let label: (Option) -> String
-
-    var body: some View {
-        HStack {
-            Text(title).font(.headline)
-            Spacer()
-            Picker(title, selection: $selection) {
-                Text("Not set").tag(Option?.none)
-                ForEach(options, id: \.self) { option in
-                    Text(label(option)).tag(Option?.some(option))
-                }
-            }
-            .pickerStyle(.menu)
-        }
     }
 }
 
