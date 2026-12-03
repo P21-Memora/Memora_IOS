@@ -16,6 +16,8 @@ final class MemoryEditModel {
     var date: Date
     var emotions: [Emotion]
     var tags: [String]
+    /// Memora's reflection as edited here; empty = remove it.
+    var reflection: String
     /// Text in the "Add a tag" field.
     var newTag = ""
     /// The user's tags across kept memories, most used first (for tap-to-reuse).
@@ -35,8 +37,13 @@ final class MemoryEditModel {
         date = memory.experienceDate.dateForDisplay()
         emotions = memory.emotions
         tags = memory.tags
+        reflection = memory.reflection ?? ""
         photoIds = memory.photoIds
     }
+
+    private var trimmedReflection: String { reflection.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// The memory has (or had) a reflection, so the Edit screen shows its section.
+    var hasReflection: Bool { original.reflection != nil }
 
     private var allPhotoIds: [String] { photoIds + uploads.photoIds }
     var photoSlotsLeft: Int { max(0, StorageLimits.maxPhotosPerMemory - photoIds.count - uploads.items.count) }
@@ -59,6 +66,8 @@ final class MemoryEditModel {
         if calendarDate != original.experienceDate { p.experienceDate = calendarDate }
         if emotions.canonical != original.emotions { p.emotions = emotions.canonical }
         if effectiveTags != original.tags { p.tags = effectiveTags }
+        let newReflection: String? = trimmedReflection.isEmpty ? nil : trimmedReflection
+        if newReflection != original.reflection { p.reflection = .some(newReflection) }
         if allPhotoIds != original.photoIds { p.photoIds = allPhotoIds }
         return p
     }
@@ -70,6 +79,7 @@ final class MemoryEditModel {
         if trimmedTitle.count > TextLimits.memoryTitleMaxChars { return "Title is too long." }
         if trimmedBody.isEmpty { return "The memory can't be empty." }
         if trimmedBody.count > TextLimits.memoryBodyMaxChars { return "The memory is too long." }
+        if trimmedReflection.count > TextLimits.memoryReflectionMaxChars { return "Memora's reflection is too long." }
         return nil
     }
 
@@ -223,6 +233,20 @@ struct MemoryEditView: View {
                     Text("Pick the feelings that fit — fewer is fine.")
                 }
                 TagEditorSection(model: model)
+                if model.hasReflection {
+                    Section {
+                        TextField("Memora's reflection", text: $model.reflection, axis: .vertical)
+                            .lineLimit(2...6)
+                            .italic()
+                        if !model.reflection.isEmpty {
+                            Button("Remove reflection", role: .destructive) { model.reflection = "" }
+                        }
+                    } header: {
+                        Text("Memora's reflection")
+                    } footer: {
+                        Text("Written by Memora, not part of your memory's text. Edit it or remove it. It's never used for Insights.")
+                    }
+                }
                 if let message = model.errorMessage ?? (model.hasChanges ? model.validationMessage : nil) {
                     Section {
                         Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.red)

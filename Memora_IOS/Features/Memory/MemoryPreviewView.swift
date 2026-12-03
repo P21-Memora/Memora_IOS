@@ -108,10 +108,21 @@ struct MemoryPreviewView: View {
     @State private var model: MemoryPreviewModel
     @State private var editing = false
     let onKept: () -> Void
+    /// Continue reflecting, with the draft's follow-up question (nil when there is none) to show as a hint.
+    let onContinueReflecting: (String?) -> Void
 
-    init(uid: String, draftId: String, onKept: @escaping () -> Void) {
+    init(uid: String, draftId: String, onKept: @escaping () -> Void,
+         onContinueReflecting: @escaping (String?) -> Void = { _ in }) {
         _model = State(initialValue: MemoryPreviewModel(uid: uid, draftId: draftId))
         self.onKept = onKept
+        self.onContinueReflecting = onContinueReflecting
+    }
+
+    /// The draft's follow-up question, while it's still a draft.
+    private var followUpQuestion: String? {
+        guard let m = model.memory, m.status == .draft,
+              let q = m.aiSuggestion?.followUpQuestion, !q.isEmpty else { return nil }
+        return q
     }
 
     var body: some View {
@@ -246,6 +257,19 @@ struct MemoryPreviewView: View {
 
     private var footer: some View {
         VStack(spacing: 6) {
+            if let question = followUpQuestion {
+                // Memora's question about what the story is still missing; answering it is optional.
+                HStack(alignment: .top, spacing: 8) {
+                    MemoraOrb(size: 20)
+                    (Text("Memora wonders: ").fontWeight(.heavy).foregroundStyle(Theme.plumInk) + Text(question).foregroundStyle(Theme.ink))
+                        .font(.subheadline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(12)
+                .background(Theme.plumTint.opacity(0.7), in: RoundedRectangle(cornerRadius: 16))
+                .padding(.bottom, 4)
+                .accessibilityElement(children: .combine)
+            }
             if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.circle")
                     .font(.footnote.weight(.semibold))
@@ -269,7 +293,10 @@ struct MemoryPreviewView: View {
             HStack {
                 Button("Edit") { editing = true }
                     .frame(maxWidth: .infinity, minHeight: 44)
-                Button("Continue reflecting") { dismiss() }
+                Button("Continue reflecting") {
+                    onContinueReflecting(followUpQuestion)
+                    dismiss()
+                }
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .font(.body.weight(.bold))

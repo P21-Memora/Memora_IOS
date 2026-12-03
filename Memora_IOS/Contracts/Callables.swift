@@ -14,6 +14,8 @@ nonisolated enum TextLimits {
     static let messageMaxChars = 4000
     static let memoryTitleMaxChars = 120
     static let memoryBodyMaxChars = 10000
+    static let memoryReflectionMaxChars = 300
+    static let followUpQuestionMaxChars = 160
     static let displayNameMaxChars = 50
     static let genderSelfDescriptionMaxChars = 40
 }
@@ -48,6 +50,8 @@ nonisolated struct MemoryPatch: Codable, Hashable, Sendable {
     var emotions: [Emotion]? = nil
     /// Stored-form tags (use `.canonicalTags`).
     var tags: [String]? = nil
+    /// Memora's reflection: `.some("text")` edits it, `.some(nil)` removes it (sent as null), nil leaves it.
+    var reflection: String?? = nil
     var photoIds: [String]? = nil
 }
 

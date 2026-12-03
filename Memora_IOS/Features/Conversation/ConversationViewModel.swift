@@ -37,6 +37,9 @@ final class ConversationViewModel {
     let attachments = PhotoAttachments(limit: StorageLimits.maxPhotosPerMessage)
     var bannerError: String?
     var notice: String?
+    /// The draft's follow-up question, shown above the composer after Continue reflecting.
+    /// Device-only: saving it as a message would raise messageRevision and make the draft stale.
+    var followUpHint: String?
 
     // Memory workflow (section C)
     private(set) var isCreatingMemory = false
@@ -203,6 +206,7 @@ final class ConversationViewModel {
     func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canSend else { return }
+        followUpHint = nil
         let request = SendMessageRequest(requestId: newRequestId(), conversationId: conversationId,
                                          text: text, photoIds: attachments.photoIds)
         let key = request.requestId + "_user"

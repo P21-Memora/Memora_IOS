@@ -33,6 +33,9 @@ struct MemoryContentView: View {
                 .lineSpacing(4)
                 .foregroundStyle(Theme.ink)
                 .textSelection(.enabled)
+            if let reflection = memory.reflection, !reflection.isEmpty {
+                ReflectionBlock(text: reflection)
+            }
             // The cover is drawn by the caller (MemoryCoverPhoto); a single photo isn't repeated here.
             if memory.photoIds.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
@@ -60,6 +63,34 @@ struct MemoryContentView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Memora's reflection under a memory: its own voice, labelled and visually apart from the user's words.
+struct ReflectionBlock: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                MemoraOrb(size: 16)
+                Text("Memora's reflection")
+                    .font(.caption.weight(.heavy))
+                    .foregroundStyle(Theme.plumInk)
+                    .textCase(.uppercase)
+            }
+            Text(text)
+                .font(.callout)
+                .italic()
+                .lineSpacing(3)
+                .foregroundStyle(Theme.ink)
+                .textSelection(.enabled)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.plumTint.opacity(0.7), in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Memora's reflection: \(text)")
     }
 }
 

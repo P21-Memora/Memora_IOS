@@ -27,6 +27,9 @@ struct ConversationView: View {
                     NoticeBanner(text: notice) { model.notice = nil }
                 }
                 if !model.isEmpty && !model.isLoading {
+                    if let hint = model.followUpHint {
+                        followUpHintView(hint)
+                    }
                     memoryPill
                 }
                 composer
@@ -63,9 +66,11 @@ struct ConversationView: View {
                 }
             }
             .sheet(item: $model.preview) { target in
-                MemoryPreviewView(uid: model.uid, draftId: target.id) {
+                MemoryPreviewView(uid: model.uid, draftId: target.id, onKept: {
                     model.notice = "Memory saved. You can keep reflecting or close the conversation."
-                }
+                }, onContinueReflecting: { question in
+                    model.followUpHint = question
+                })
             }
         }
         .task { await model.listen() }
@@ -75,6 +80,25 @@ struct ConversationView: View {
     private var writingAbout: String {
         guard let date = model.experienceDate, date != CalendarDate.today() else { return "Writing about today" }
         return "Writing about \(date.dateForDisplay().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))"
+    }
+
+    /// The draft's follow-up question as a gentle hint above the composer (dismissable; cleared on send).
+    private func followUpHintView(_ question: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            MemoraOrb(size: 20)
+            (Text("Memora wonders: ").fontWeight(.heavy).foregroundStyle(Theme.plumInk) + Text(question).foregroundStyle(Theme.ink))
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button { model.followUpHint = nil } label: {
+                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Theme.inkSoft)
+            }
+            .accessibilityLabel("Dismiss question")
+        }
+        .padding(12)
+        .glassSurface(radius: 18)
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .accessibilityElement(children: .contain)
     }
 
     /// The glow pill above the composer: Turn this into a memory / Review your draft / Update your memory.

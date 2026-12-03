@@ -15,6 +15,8 @@ struct MemoryShareCard: View {
     let photos: [UIImage]
     /// Who shared it; nil hides the header row.
     var author: Author? = nil
+    /// Memora's reflection, only when the user switches it on (off by default).
+    var reflection: String? = nil
 
     struct Author {
         let name: String
@@ -47,6 +49,10 @@ struct MemoryShareCard: View {
                 .foregroundStyle(Theme.ink)
                 .lineLimit(Self.bodyLines)
                 .padding(.top, 10)
+            if let reflection {
+                ReflectionBlock(text: reflection)
+                    .padding(.top, 12)
+            }
             if !labels.isEmpty {
                 Text(labels)
                     .font(.footnote.weight(.bold))
@@ -158,6 +164,8 @@ struct MemoryShareView: View {
     @State private var photosLoaded = false
     @State private var includePhoto = true
     @State private var includeAuthor = true
+    /// Memora's reflection is the app's words, not the user's: off unless they turn it on.
+    @State private var includeReflection = false
     @State private var avatar: UIImage?
     @State private var isLoadingPhoto = false
     @State private var rendered: UIImage?
@@ -182,6 +190,12 @@ struct MemoryShareView: View {
                     }
                     .frame(maxWidth: MemoryShareCard.width)
 
+                    if memory.reflection != nil {
+                        Toggle(isOn: $includeReflection) {
+                            Label("Include Memora's reflection", systemImage: "sparkles")
+                        }
+                        .padding(.horizontal, 4)
+                    }
                     Toggle(isOn: $includeAuthor) {
                         Label("Show my name and picture", systemImage: "person.crop.circle")
                     }
@@ -218,6 +232,7 @@ struct MemoryShareView: View {
             .task { await loadPhotoAndRender() }
             .onChange(of: includePhoto) { render() }
             .onChange(of: includeAuthor) { render() }
+            .onChange(of: includeReflection) { render() }
         }
     }
 
@@ -251,7 +266,8 @@ struct MemoryShareView: View {
     private func render() {
         let name = session.profile?.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let author = MemoryShareCard.Author(name: (name?.isEmpty == false ? name : nil) ?? "Memora user", avatar: avatar, sharedAt: Date())
-        let card = MemoryShareCard(memory: memory, photos: includePhoto ? photos : [], author: includeAuthor ? author : nil)
+        let card = MemoryShareCard(memory: memory, photos: includePhoto ? photos : [], author: includeAuthor ? author : nil,
+                                   reflection: includeReflection ? memory.reflection : nil)
         let renderer = ImageRenderer(content: card)
         renderer.proposedSize = ProposedViewSize(width: MemoryShareCard.width, height: nil)
         renderer.scale = max(displayScale, 3) // ≈ 1080 px wide

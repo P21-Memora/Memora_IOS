@@ -111,6 +111,10 @@ nonisolated struct MemoryAISuggestion: Codable, Hashable, Sendable {
     let body: String
     let emotions: [Emotion]
     let tags: [String]
+    /// Memora's reflection as proposed (nil = none). Missing on older drafts → nil.
+    let reflection: String?
+    /// One question about the most important missing detail (nil = story feels complete).
+    let followUpQuestion: String?
 }
 
 nonisolated struct GenerationInfo: Codable, Hashable, Sendable {
@@ -131,6 +135,8 @@ nonisolated struct Memory: Codable, Hashable, Sendable {
     let emotions: [Emotion]
     /// Stored form (Tag.swift), user order, ≤ MemoryTag.maxPerMemory.
     let tags: [String]
+    /// Memora's reflection as the user kept it; nil = none, removed, or a memory from before Dec 2026.
+    let reflection: String?
     let photoIds: [String]
     let isFavorite: Bool
     let revision: Int
