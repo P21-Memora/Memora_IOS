@@ -88,12 +88,22 @@ struct YouView: View {
                         }
                         YouDivider()
                     }
+                    // The dialogs are attached to their own rows: on newer iOS a confirmation dialog
+                    // appears as a popover pointing at the view it's attached to.
                     Button { confirmSignOut = true } label: {
                         YouRow(icon: "rectangle.portrait.and.arrow.right", title: "Sign out", accessory: .none)
+                    }
+                    .confirmationDialog("Sign out of Memora?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+                        Button("Sign Out", role: .destructive) { session.signOut() }
                     }
                     YouDivider()
                     Button { confirmDelete = true } label: {
                         YouRow(icon: "trash", title: "Delete account", accessory: .none, isDestructive: true)
+                    }
+                    .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("Delete Account and All Data", role: .destructive) { Task { await deleteAccount() } }
+                    } message: {
+                        Text("This permanently deletes your conversations, memories, photos, Insights and account. It can't be undone.")
                     }
                 }
                 if let errorMessage {
@@ -151,14 +161,6 @@ struct YouView: View {
                 pendingAvatar = nil
                 Task { await setAvatar(cropped) }
             }
-        }
-        .confirmationDialog("Sign out of Memora?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Sign Out", role: .destructive) { session.signOut() }
-        }
-        .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete Account and All Data", role: .destructive) { Task { await deleteAccount() } }
-        } message: {
-            Text("This permanently deletes your conversations, memories, photos, Insights and account. It can't be undone.")
         }
     }
 
