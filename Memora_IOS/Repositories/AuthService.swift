@@ -21,10 +21,17 @@ protocol AuthService {
     var supportsGoogleSignIn: Bool { get }
     /// True when the account signs in with email + password (can change password).
     var isPasswordUser: Bool { get }
+    /// True when this is a new email/password account that hasn't verified its email (contracts/account.ts).
+    var needsEmailVerification: Bool { get }
     /// Emits the uid now and on every sign-in / sign-out.
     func userIdStream() -> AsyncStream<String?>
     func signIn(email: String, password: String) async throws
+    /// Creates the account and sends Firebase's verification email.
     func signUp(email: String, password: String) async throws
+    func sendEmailVerification() async throws
+    /// Reloads the user from Firebase; when the email is now verified, refreshes the ID token
+    /// (the backend reads email_verified from it) and returns true.
+    func refreshEmailVerification() async throws -> Bool
     func signInWithGoogle() async throws
     func sendPasswordReset(email: String) async throws
     /// Re-authenticates with the current password, then sets the new one.
@@ -73,7 +80,31 @@ final class FirebaseAuthService: AuthService {
     }
 
     func signUp(email: String, password: String) async throws {
-        _ = try await auth.createUser(withEmail: email, password: password)
+        let result = try await auth.createUser(withEmail: email, password: password)
+        // Best effort: the verify screen can always resend.
+        try? await result.user.sendEmailVerification()
+    }
+
+    var needsEmailVerification: Bool {
+        guard let user = auth.currentUser else { return false }
+        return EmailVerification.isRequired(
+            isPasswordAccount: user.providerData.contains { $0.providerID == "password" },
+            isVerified: user.isEmailVerified,
+            createdAt: user.metadata.creationDate
+        )
+    }
+
+    func sendEmailVerification() async throws {
+        guard let user = auth.currentUser else { return }
+        try await user.sendEmailVerification()
+    }
+
+    func refreshEmailVerification() async throws -> Bool {
+        guard let user = auth.currentUser else { return false }
+        try await user.reload()
+        guard let fresh = auth.currentUser, fresh.isEmailVerified else { return false }
+        _ = try await fresh.getIDTokenResult(forcingRefresh: true)
+        return true
     }
 
     func signInWithGoogle() async throws {

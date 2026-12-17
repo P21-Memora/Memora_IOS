@@ -1,6 +1,6 @@
 //
 //  AuthViews.swift
-//  Login (item 11) and Registration (item 12).
+//  Login (item 11), Registration (item 12) and email verification for new email accounts.
 //
 
 import SwiftUI
@@ -131,6 +131,112 @@ struct RegisterView: View {
         .background(SkyBackground())
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Shown after sign-up (and on every launch) until a new email/password account verifies its
+/// email. Checks again whenever the app comes back to the front, e.g. after tapping the link in Mail.
+struct VerifyEmailView: View {
+    @Environment(AppDependencies.self) private var deps
+    @Environment(AppSession.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isChecking = false
+    @State private var isSending = false
+    /// A link was just sent at sign-up, so Resend waits a little.
+    @State private var resendAvailableAt = Date.now.addingTimeInterval(30)
+    @State private var errorMessage: String?
+    @State private var infoMessage: String?
+
+    private var email: String { deps.auth.currentUserEmail ?? "your email" }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                VStack(spacing: 8) {
+                    MemoraOrb(size: 64)
+                        .padding(.bottom, 8)
+                    Text("Check your inbox").font(.largeTitle.weight(.heavy))
+                    Text("We sent a verification link to \(Text(email).bold()). Tap the link, then come back here.")
+                        .font(.body)
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                .multilineTextAlignment(.center)
+                .padding(.top, 32)
+
+                AuthMessages(error: errorMessage, info: infoMessage)
+
+                Button {
+                    Task { await check(silently: false) }
+                } label: {
+                    AuthButtonLabel(title: "I've Verified My Email", isWorking: isChecking)
+                }
+                .buttonStyle(.memoraPrimary)
+                .disabled(isChecking)
+
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let wait = max(0, Int(resendAvailableAt.timeIntervalSince(context.date).rounded(.up)))
+                    Button {
+                        Task { await resend() }
+                    } label: {
+                        Text(wait > 0 ? "Resend Email (\(wait)s)" : "Resend Email")
+                            .monospacedDigit()
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.memoraSoft)
+                    .disabled(wait > 0 || isSending)
+                }
+
+                Text("Can't find it? Check your spam or junk folder.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkSoft)
+                    .multilineTextAlignment(.center)
+
+                Button("Use a Different Email") { session.signOut() }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.plumInk)
+                    .padding(.top, 8)
+            }
+            .padding(24)
+        }
+        .background(SkyBackground())
+        .task { await check(silently: true) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await check(silently: true) } }
+        }
+    }
+
+    /// Silent checks (on appear, on returning to the app) never show "not verified yet".
+    private func check(silently: Bool) async {
+        guard !isChecking else { return }
+        isChecking = true
+        defer { isChecking = false }
+        if !silently {
+            errorMessage = nil
+            infoMessage = nil
+        }
+        do {
+            let verified = try await session.checkEmailVerified()
+            if !verified && !silently {
+                errorMessage = "Your email isn't verified yet. Tap the link in the email, then try again."
+            }
+        } catch {
+            if !silently { errorMessage = authErrorMessage(error) }
+        }
+    }
+
+    private func resend() async {
+        guard !isSending else { return }
+        isSending = true
+        defer { isSending = false }
+        errorMessage = nil
+        infoMessage = nil
+        do {
+            try await deps.auth.sendEmailVerification()
+            infoMessage = "A new link is on its way to \(email)."
+            resendAvailableAt = .now.addingTimeInterval(60)
+        } catch {
+            errorMessage = authErrorMessage(error)
+        }
     }
 }
 

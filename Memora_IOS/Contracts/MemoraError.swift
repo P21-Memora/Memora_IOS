@@ -17,7 +17,7 @@ nonisolated enum MemoraErrorCode: String, Codable, CaseIterable, Sendable {
     case unauthenticated, invalidArgument, notFound, requestIdReused, operationInProgress
     case revisionConflict, replyInProgress, notEnoughContent, draftHasEdits, replaceNotConfirmed
     case onboardingIncomplete, photoInvalid, rateLimited, aiUnavailable, aiRefused, aiInvalidOutput
-    case accountDeletionInProgress, `internal`
+    case accountDeletionInProgress, emailNotVerified, `internal`
 }
 
 nonisolated struct MemoraErrorDetails: Codable, Hashable, Sendable {
@@ -58,6 +58,7 @@ nonisolated struct MemoraError: Error, Hashable, Sendable {
         case .aiRefused: "Memora can't help with that request."
         case .aiInvalidOutput: "Memora couldn't produce a good result. Please try again."
         case .accountDeletionInProgress: "Your account is being deleted."
+        case .emailNotVerified: "Please verify your email address first."
         }
     }
 }

@@ -11,6 +11,7 @@ final class AppSession {
     enum Route: Equatable {
         case launching      // waiting for auth or the first profile snapshot
         case signedOut
+        case verifyEmail    // a new email/password account hasn't verified its email yet
         case agreement      // the current User Agreement isn't accepted yet (new or updated)
         case onboarding     // onboarding not completed
         case main
@@ -43,8 +44,12 @@ final class AppSession {
             profileTask?.cancel()
             profile = nil
             if let uid {
-                route = .launching
-                listenToProfile(uid: uid)
+                if deps.auth.needsEmailVerification {
+                    route = .verifyEmail
+                } else {
+                    route = .launching
+                    listenToProfile(uid: uid)
+                }
             } else {
                 route = .signedOut
             }
@@ -56,6 +61,17 @@ final class AppSession {
         profileTask?.cancel()
         route = .launching
         listenToProfile(uid: uid)
+    }
+
+    /// Asks Firebase whether the email is verified now (after the user tapped the link).
+    /// Returns true when the app moves on to the agreement / onboarding / main screens.
+    func checkEmailVerified() async throws -> Bool {
+        guard route == .verifyEmail, let uid else { return true }
+        guard try await deps.auth.refreshEmailVerification() else { return false }
+        guard route == .verifyEmail, uid == self.uid else { return true } // signed out meanwhile
+        route = .launching
+        listenToProfile(uid: uid)
+        return true
     }
 
     /// Item 52: sign out and clear local state.
